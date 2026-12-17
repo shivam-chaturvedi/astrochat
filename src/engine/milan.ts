@@ -517,6 +517,9 @@ function evaluateSingleReferenceKuja(params: {
   refSignIdx: number;
   marsSignIdx: number;
   jupiterSignIdx: number;
+  // 3. Yogakaraka Mars for Cancer (3) or Leo (4) Lagna applies across the chart when Lagna is reliable
+  // (skipped if Lagna itself is unreliable due to unknown/uncertain birth time)
+  yogakarakaLagnaReliable: boolean;
   lagnaSignIdx: number;
   includeHouse2: boolean;
   unreliableDueToUncertainty: boolean;
@@ -527,6 +530,7 @@ function evaluateSingleReferenceKuja(params: {
     marsSignIdx,
     jupiterSignIdx,
     lagnaSignIdx,
+    yogakarakaLagnaReliable,
     includeHouse2,
     unreliableDueToUncertainty,
   } = params;
@@ -551,7 +555,7 @@ function evaluateSingleReferenceKuja(params: {
       exemptionsFired.push(`Classical house-sign rule: ${hsMatch.label}`);
     }
     // 3. Yogakaraka for Cancer (3) or Leo (4) Lagna
-    if (reference === 'Lagna' && (lagnaSignIdx === 3 || lagnaSignIdx === 4)) {
+    if (yogakarakaLagnaReliable && (lagnaSignIdx === 3 || lagnaSignIdx === 4)) {
       exemptionsFired.push(
         `Mars is Yogakaraka for ${SIGNS[lagnaSignIdx]} Lagna`,
       );
@@ -630,6 +634,7 @@ function evaluatePartnerKuja3Refs(params: {
     marsSignIdx: marsSign,
     jupiterSignIdx: jupiterSign,
     lagnaSignIdx: params.lagnaSignIdx,
+    yogakarakaLagnaReliable: !lagnaUnreliable,
     includeHouse2: params.includeHouse2,
     unreliableDueToUncertainty: lagnaUnreliable,
   });
@@ -639,6 +644,7 @@ function evaluatePartnerKuja3Refs(params: {
     marsSignIdx: marsSign,
     jupiterSignIdx: jupiterSign,
     lagnaSignIdx: params.lagnaSignIdx,
+    yogakarakaLagnaReliable: !lagnaUnreliable,
     includeHouse2: params.includeHouse2,
     unreliableDueToUncertainty: false,
   });
@@ -648,6 +654,7 @@ function evaluatePartnerKuja3Refs(params: {
     marsSignIdx: marsSign,
     jupiterSignIdx: jupiterSign,
     lagnaSignIdx: params.lagnaSignIdx,
+    yogakarakaLagnaReliable: !lagnaUnreliable,
     includeHouse2: params.includeHouse2,
     unreliableDueToUncertainty: false,
   });

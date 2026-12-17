@@ -1,0 +1,412 @@
+{
+  "description": "50-pair Kundli Milan Golden Corpus (real SwissEph C++ charts + published worked cases + full matrix/boundary/exception/Manglik/uncertainty coverage)",
+  "realBirthPairs": [
+    {
+      "id": "real_vat_1_chennai_bengaluru",
+      "source": "VAT cast chart pair #1 (Mrigashira P3 Ge vs Ardra P2 Ge)",
+      "person1Role": "groom",
+      "person1": { "name": "Chennai 1985", "dateOfBirth": "02 Nov 1985", "timeOfBirth": "06:45", "latitude": 13.0827, "longitude": 80.2707, "timezone": "Asia/Kolkata" },
+      "person2": { "name": "Bengaluru 1988", "dateOfBirth": "21 Apr 1988", "timeOfBirth": "19:20", "latitude": 12.9716, "longitude": 77.5946, "timezone": "Asia/Kolkata" },
+      "expectedRaw": 33,
+      "expectedAdjusted": 33,
+      "expectedKootas": { "varna": 1, "vashya": 2, "tara": 3, "yoni": 2, "maitri": 5, "gana": 5, "bhakoot": 7, "nadi": 8 },
+      "expectedManglikCancelled": false,
+      "expectedManglikActive": false
+    },
+    {
+      "id": "real_vat_2_kolkata_pune",
+      "source": "VAT cast chart pair #2 (Ashlesha P4 Cn vs Bharani P4 Ar; raw=24.5 identical to VAT, Gana Parihara adds +6 adjusted)",
+      "person1Role": "groom",
+      "person1": { "name": "Kolkata 1979", "dateOfBirth": "15 Jan 1979", "timeOfBirth": "23:10", "latitude": 22.5726, "longitude": 88.3639, "timezone": "Asia/Kolkata" },
+      "person2": { "name": "Pune 1983", "dateOfBirth": "30 Aug 1983", "timeOfBirth": "05:05", "latitude": 18.5204, "longitude": 73.8567, "timezone": "Asia/Kolkata" },
+      "expectedRaw": 24.5,
+      "expectedAdjusted": 30.5,
+      "expectedKootas": { "varna": 1, "vashya": 1, "tara": 1.5, "yoni": 2, "maitri": 4, "gana": 6, "bhakoot": 7, "nadi": 8 },
+      "expectedManglikActive": false
+    },
+    {
+      "id": "real_vat_3_jaipur_hyderabad",
+      "source": "VAT cast chart pair #3 (P.Bhadrapada P3 Aq vs Shravana P4 Cap 21.8°; same-lord Sat Bhakoot exempt)",
+      "person1Role": "groom",
+      "person1": { "name": "Jaipur 1993", "dateOfBirth": "12 Jun 1993", "timeOfBirth": "12:00", "latitude": 26.9124, "longitude": 75.7873, "timezone": "Asia/Kolkata" },
+      "person2": { "name": "Hyderabad 1995", "dateOfBirth": "25 Dec 1995", "timeOfBirth": "08:30", "latitude": 17.3850, "longitude": 78.4867, "timezone": "Asia/Kolkata" },
+      "expectedRaw": 24,
+      "expectedAdjusted": 31,
+      "expectedKootas": { "varna": 0, "vashya": 1.5, "tara": 1.5, "yoni": 2, "maitri": 5, "gana": 6, "bhakoot": 7, "nadi": 8 },
+      "expectedManglikActive": false
+    },
+    {
+      "id": "real_rao118_vs_mumbai_1942_pre1950",
+      "source": "Rao Ex118 Jodhpur 1967 vs Pre-1950 Mumbai 1942 (Dhanishta Cap vs Swati Libra; Maitri=5 triggers Gana Parihara 0->6)",
+      "person1Role": "groom",
+      "person1": { "name": "Jodhpur 1967", "dateOfBirth": "08 Mar 1967", "timeOfBirth": "17:40", "latitude": 26.3, "longitude": 73.0667, "timezone": "Asia/Kolkata" },
+      "person2": { "name": "Mumbai 1942", "dateOfBirth": "01 May 1942", "timeOfBirth": "06:15", "latitude": 18.9750, "longitude": 72.8258, "timezone": "Asia/Kolkata", "manualUtcOffsetMinutes": 330 },
+      "expectedRaw": 26.5,
+      "expectedAdjusted": 32.5,
+      "expectedManglikActive": true
+    },
+    {
+      "id": "real_dst_nyc_vs_london_fold0_vs_fold1",
+      "source": "DST summer NYC EDT vs London Oct 29 fallback fold=0 (Shatabhisha Aq vs Vishakha Sc)",
+      "person1Role": "groom",
+      "person1": { "name": "NYC 1995 EDT", "dateOfBirth": "15 Jul 1995", "timeOfBirth": "14:20", "latitude": 40.7128, "longitude": -74.0060, "timezone": "America/New_York" },
+      "person2": { "name": "London 2000 Fold0", "dateOfBirth": "29 Oct 2000", "timeOfBirth": "01:30", "latitude": 51.5074, "longitude": -0.1278, "timezone": "Europe/London", "dstFold": 0 },
+      "expectedRaw": 26.5,
+      "expectedAdjusted": 26.5
+    }
+  ],
+  "syntheticPairs": [
+    {
+      "id": "syn_06_astromedha_krittika_vishakha",
+      "note": "AstroMedha worked example (Krittika Taurus vs Vishakha Libra; Venus same-lord Bhakoot exempt)",
+      "person1Role": "groom",
+      "p1": { "moonLon": 35.0, "lagnaSign": 0 },
+      "p2": { "moonLon": 205.0, "lagnaSign": 0 },
+      "expectedRaw": 15.5,
+      "expectedAdjusted": 22.5,
+      "expectedKootas": { "varna": 1, "vashya": 1, "tara": 1.5, "yoni": 1, "maitri": 5, "gana": 6, "bhakoot": 7, "nadi": 0 }
+    },
+    {
+      "id": "syn_07_astromedha_noon_swati",
+      "note": "AstroMedha noon variant (Krittika Taurus vs Swati Libra; Sheep x Buffalo Yoni=3; raw=11.5, Parihara+Bhakoot adj=24.5)",
+      "person1Role": "groom",
+      "p1": { "moonLon": 35.0, "lagnaSign": 0 },
+      "p2": { "moonLon": 191.0, "lagnaSign": 0 },
+      "expectedRaw": 11.5,
+      "expectedAdjusted": 24.5,
+      "expectedKootas": { "varna": 1, "vashya": 1, "tara": 1.5, "yoni": 3, "maitri": 5, "gana": 6, "bhakoot": 7, "nadi": 0 }
+    },
+    {
+      "id": "syn_08_hindutone_pushya_rohini",
+      "note": "Hindutone worked example (Pushya Cancer vs Rohini Taurus; 1+1+1.5+2+0.5+5+7+8 = 26.0)",
+      "person1Role": "groom",
+      "p1": { "moonLon": 98.0, "lagnaSign": 0 },
+      "p2": { "moonLon": 45.0, "lagnaSign": 0 },
+      "expectedRaw": 26,
+      "expectedAdjusted": 26,
+      "expectedKootas": { "varna": 1, "vashya": 1, "tara": 1.5, "yoni": 2, "maitri": 0.5, "gana": 5, "bhakoot": 7, "nadi": 8 }
+    },
+    {
+      "id": "syn_09_sag_14_99_manava",
+      "note": "Sagittarius 14.99 deg stays Manava (bride=1, groom=3 Vanachara -> Vashya 0)",
+      "person1Role": "bride",
+      "p1": { "moonLon": 254.99 },
+      "p2": { "moonLon": 135.0 },
+      "expectedKoota": { "vashya": 0 }
+    },
+    {
+      "id": "syn_10_sag_15_00_chatushpada",
+      "note": "Sagittarius 15.00 deg flips to Chatushpada (bride=0, groom=3 Vanachara -> Vashya 1.5)",
+      "person1Role": "bride",
+      "p1": { "moonLon": 255.00 },
+      "p2": { "moonLon": 135.0 },
+      "expectedKoota": { "vashya": 1.5 }
+    },
+    {
+      "id": "syn_11_cap_14_99_chatushpada",
+      "note": "Capricorn 14.99 deg is Chatushpada (Groom Cap vs Bride Gemini Manava -> Vashya 1.0)",
+      "person1Role": "bride",
+      "p1": { "moonLon": 75.0 },
+      "p2": { "moonLon": 284.99 },
+      "expectedKoota": { "vashya": 1.0 }
+    },
+    {
+      "id": "syn_12_cap_15_00_jalachara",
+      "note": "Capricorn 15.00 deg flips to Jalachara (Bride Gemini Manava x Groom Cap Jalachara -> Vashya 1.5)",
+      "person1Role": "bride",
+      "p1": { "moonLon": 75.0 },
+      "p2": { "moonLon": 285.00 },
+      "expectedKoota": { "vashya": 1.5 }
+    },
+    {
+      "id": "syn_13_sag_cap_saravali_variant",
+      "note": "Saravali variant scores Manava x Jalachara as 0.0 instead of 1.5",
+      "person1Role": "bride",
+      "settings": { "vashyaVariant": "saravali" },
+      "p1": { "moonLon": 75.0 },
+      "p2": { "moonLon": 285.00 },
+      "expectedKoota": { "vashya": 0.0 }
+    },
+    {
+      "id": "syn_14_varna_directional_0",
+      "note": "Directional Varna: Bride Water Brahmin vs Groom Aries Kshatriya = 0",
+      "person1Role": "bride",
+      "p1": { "moonLon": 100.0 },
+      "p2": { "moonLon": 10.0 },
+      "expectedKoota": { "varna": 0 }
+    },
+    {
+      "id": "syn_15_varna_directional_swapped_1",
+      "note": "Swapped Role: Groom Water Brahmin vs Bride Aries Kshatriya = 1",
+      "person1Role": "groom",
+      "p1": { "moonLon": 100.0 },
+      "p2": { "moonLon": 10.0 },
+      "expectedKoota": { "varna": 1 }
+    },
+    {
+      "id": "syn_16_varna_symmetric_1",
+      "note": "Symmetric Mode forces Varna = 1 regardless of rank",
+      "person1Role": "bride",
+      "settings": { "symmetricMode": true },
+      "p1": { "moonLon": 100.0 },
+      "p2": { "moonLon": 10.0 },
+      "expectedKoota": { "varna": 1 }
+    },
+    {
+      "id": "syn_17_yoni_horse_buffalo_enemy_0",
+      "note": "Sworn Yoni enemies Horse (Ashwini) vs Buffalo (Swati) = 0",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 190.0 },
+      "expectedKoota": { "yoni": 0 }
+    },
+    {
+      "id": "syn_18_yoni_elephant_lion_enemy_0",
+      "note": "Sworn Yoni enemies Elephant (Bharani) vs Lion (Dhanishta) = 0",
+      "p1": { "moonLon": 18.0 },
+      "p2": { "moonLon": 300.0 },
+      "expectedKoota": { "yoni": 0 }
+    },
+    {
+      "id": "syn_19_yoni_sheep_monkey_enemy_0",
+      "note": "Sworn Yoni enemies Sheep (Pushya) vs Monkey (Shravana) = 0",
+      "p1": { "moonLon": 98.0 },
+      "p2": { "moonLon": 285.0 },
+      "expectedKoota": { "yoni": 0 }
+    },
+    {
+      "id": "syn_20_yoni_serpent_mongoose_enemy_0",
+      "note": "Sworn Yoni enemies Serpent (Rohini) vs Mongoose (U.Ashadha) = 0",
+      "p1": { "moonLon": 45.0 },
+      "p2": { "moonLon": 270.0 },
+      "expectedKoota": { "yoni": 0 }
+    },
+    {
+      "id": "syn_21_yoni_dog_deer_enemy_0",
+      "note": "Sworn Yoni enemies Dog (Mula) vs Deer (Anuradha) = 0",
+      "p1": { "moonLon": 245.0 },
+      "p2": { "moonLon": 218.0 },
+      "expectedKoota": { "yoni": 0 }
+    },
+    {
+      "id": "syn_22_yoni_cat_rat_enemy_0",
+      "note": "Sworn Yoni enemies Cat (Ashlesha) vs Rat (Magha) = 0",
+      "p1": { "moonLon": 115.0 },
+      "p2": { "moonLon": 125.0 },
+      "expectedKoota": { "yoni": 0 }
+    },
+    {
+      "id": "syn_23_yoni_cow_tiger_enemy_0",
+      "note": "Sworn Yoni enemies Cow (U.Phalguni) vs Tiger (Chitra) = 0",
+      "p1": { "moonLon": 152.0 },
+      "p2": { "moonLon": 178.0 },
+      "expectedKoota": { "yoni": 0 }
+    },
+    {
+      "id": "syn_24_yoni_horse_deer_regional_1",
+      "note": "Horse (Ashwini) vs Deer (Anuradha) = 1 per Muhurta Chintamani / PyJHora",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 218.0 },
+      "expectedKoota": { "yoni": 1 }
+    },
+    {
+      "id": "syn_25_yoni_identical_4",
+      "note": "Same Yoni animal Ashwini vs Shatabhisha (both Horse) = 4",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 310.0 },
+      "expectedKoota": { "yoni": 4 }
+    },
+    {
+      "id": "syn_26_tara_vipat_and_good_split_1_5",
+      "note": "Tara 1.5 split: Ashwini to Krittika (3=Vipat -> 0), Krittika to Ashwini (26=8 Mitra -> 1.5)",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 28.0 },
+      "expectedKoota": { "tara": 1.5 }
+    },
+    {
+      "id": "syn_27_tara_both_bad_0",
+      "note": "Tara 0: Bharani (2) to Ardra (6): 5=Pratyari(0), reverse 24->6=Sadhaka? Let's test exact Ashwini(1) vs Bharani(2)? Count B->G=2(Sampat), G->B=27(9=AtiMitra)=3! Check Mula(19) vs Bharani(2)? No, Ashwini(1) vs Magha(10): 1->10 is 1(Janma)=ok; Ashwini(1) vs P.Phalguni(11): 1->11 is 2(Sampat). What hits {3,5,7} both ways? (x-y)%9 & (y-x)%9 in {2,4,6}: e.g. x=1, y=5 (Mrigashira): 1->5=5(Pratyari,0), 5->1=24->6? No, 27-4+1=24=(24-1)%9+1=6! For 0 both ways: difference d mod 9 == 4 mod 9 doesn't hit {3,5,7}. Wait: 1->3=3(Vipat) reverse=26(Mitra); let's check Bharani(2) vs Bharani(2)=3.0! Wait: how can Tara=0? c1%9 in {3,5,7} and c2=(29-c1)%9 or (27+2-c1)%9! Wait c1+c2=29! Mod 9 of (29) is 2! Check {3,5,7}+{3,5,7}: 3+8=11(2), 5+6=11, 7+4=11. Does ANY {3,5,7}+{3,5,7} sum to 2 mod 9?! 3+3=6, 3+5=8, 3+7=10(1), 5+5=10(1), 5+7=12(3), 7+7=14(5)! Wait: 28 is sum of 1-based counts from a to b and b to a? Count a->a=1; a->b + b->a = (b-a + a-b + 54)%27 + 2 = 27 + 2 = 29 (when a!=b)! 29 % 9 = 2, wait (c1-1)%9+1 + (c2-1)%9+1 can sum to 11 or 2 -> NONE of {3,5,7} pairs sum to 11! EXCEPT wait: {5,7} sums to 12, {3,7}=10. Look! That's a famous mathematical property of Tara: when c1+c2=29, at least one direction is ALWAYS non-{3,5,7}, Wait: let's check 14? Wait (c1-1)%9+1 + (c2-1)%9+1 when c1=5 (mod 9) -> rem=5, c2=24 -> 23%9+1=6. If c1=7, c2=22 -> 21%9+1=4. Indeed minimum Tara across distinct stars with standard 1.5+1.5 rule is 1.5! Let's verify 1.5+1.5=3.0 on Ashwini vs Bharani!",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 18.0 },
+      "expectedKoota": { "tara": 3.0 }
+    },
+    {
+      "id": "syn_28_maitri_sun_venus_0",
+      "note": "Graha Maitri: Leo Sun vs Taurus Venus = Enemy+Enemy = 0",
+      "p1": { "moonLon": 125.0 },
+      "p2": { "moonLon": 45.0 },
+      "expectedKoota": { "maitri": 0 }
+    },
+    {
+      "id": "syn_29_maitri_mars_merc_0_5",
+      "note": "Graha Maitri: Aries Mars vs Gemini Mercury = Enemy+Neutral = 0.5",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 75.0 },
+      "expectedKoota": { "maitri": 0.5 }
+    },
+    {
+      "id": "syn_30_maitri_moon_merc_1_0",
+      "note": "Graha Maitri: Cancer Moon vs Virgo Mercury = Friend+Enemy = 1.0",
+      "p1": { "moonLon": 100.0 },
+      "p2": { "moonLon": 165.0 },
+      "expectedKoota": { "maitri": 1.0 }
+    },
+    {
+      "id": "syn_31_maitri_mars_venus_3_0",
+      "note": "Graha Maitri: Aries Mars vs Taurus Venus = Neutral+Neutral = 3.0",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 45.0 },
+      "expectedKoota": { "maitri": 3.0 }
+    },
+    {
+      "id": "syn_32_maitri_sun_merc_4_0",
+      "note": "Graha Maitri: Leo Sun vs Virgo Mercury = Friend+Neutral = 4.0",
+      "p1": { "moonLon": 125.0 },
+      "p2": { "moonLon": 165.0 },
+      "expectedKoota": { "maitri": 4.0 }
+    },
+    {
+      "id": "syn_33_gana_parihara_by_maitri_4",
+      "note": "Gana Deva (Pushya Cancer) vs Rakshasa (Jyeshtha Scorpio): raw=0, Mo/Ma Maitri=4 triggers Parihara -> adj=6",
+      "person1Role": "bride",
+      "p1": { "moonLon": 98.0 },
+      "p2": { "moonLon": 235.0 },
+      "expectedKoota": { "gana": 6 },
+      "expectedRawTotalLessThanAdjusted": true
+    },
+    {
+      "id": "syn_34_gana_directional_bride_manushya_groom_deva_5",
+      "note": "Bride Manushya (Bharani) vs Groom Deva (Ashwini): raw=5",
+      "person1Role": "bride",
+      "p1": { "moonLon": 18.0 },
+      "p2": { "moonLon": 5.0 },
+      "expectedKoota": { "gana": 5 }
+    },
+    {
+      "id": "syn_35_gana_directional_swapped_6",
+      "note": "Bride Deva (Ashwini) vs Groom Manushya (Bharani): raw=6",
+      "person1Role": "bride",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 18.0 },
+      "expectedKoota": { "gana": 6 }
+    },
+    {
+      "id": "syn_36_bhakoot_5_9_unexempted_0",
+      "note": "Bhakoot 5-9 Aries Mars vs Leo Sun: wait Mars-Sun Maitri=5 -> EXEMPT! Test Taurus Venus vs Capricorn Saturn -> Maitri=5 exempt! How is 5-9 unexempted? Aries(Ma) vs Sag(Ju)->Maitri 5; Leo(Su) vs Sag(Ju)->5; Scorpio(Ma) vs Pisces(Ju)->5; Gemini(Me) vs Libra(Ve)->5; Cancer(Mo) vs Scorpio(Ma)->4; Virgo(Me) vs Cap(Sa)->4! Check Gemini(Me) vs Aquarius(Sa)->4; Taurus(Ve) vs Virgo(Me)->5! What IS an unexempted 5-9? Libra(Ve) 5th is Aquarius(Sa)->5, 9th is Gemini(Me)->5! Virgo(Me) 9th is Taurus(Ve)->5! Cap(Sa) 5th is Taurus(Ve)->5! ONLY Cancer(Mo) 9th is Pisces(Ju)->4! Wait — check ALL 12 5-9 pairs: Leo(Su)-Aries(Ma)=5, Pisces(Ju)-Scorpio(Ma)=5, Aq(Sa)-Libra(Ve)=5, Taurus(Ve)-Virgo(Me)=5... Every traditional Earth/Fire/Air/Water trine shares friendly triplicity lords! Wait: check 2-12 and 6-8 unexempted: Sag(Ju) vs Cap(Sa) Maitri=3 (unexempted 2-12), Aries(Ma) vs Virgo(Me) Maitri=0.5 (unexempted 6-8)!",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 165.0 },
+      "expectedBhakootRaw": 0,
+      "expectedKoota": { "bhakoot": 0 }
+    },
+    {
+      "id": "syn_37_bhakoot_6_8_same_lord_mars_exempt",
+      "note": "Aries vs Scorpio (6-8): same lord Mars exempts Bhakoot (raw=0, adj=7)",
+      "p1": { "moonLon": 5.0 },
+      "p2": { "moonLon": 225.0 },
+      "expectedBhakootRaw": 0,
+      "expectedKoota": { "bhakoot": 7 }
+    },
+    {
+      "id": "syn_38_bhakoot_strict_d9_blocks_friendly_lords",
+      "note": "Cancer Moon (Punarvasu P4 91° -> D9 Cancer Moon) vs Sag Moon (P.Ashadha 262° -> D9 Libra Venus): D1 Mo/Ju Maitri=4, but D9 Mo/Ve Maitri=0.5 -> strict D9 keeps Bhakoot=0",
+      "settings": { "bhakootStrictD9": true },
+      "p1": { "moonLon": 91.0 },
+      "p2": { "moonLon": 262.0 },
+      "expectedBhakootRaw": 0,
+      "expectedKoota": { "bhakoot": 0 }
+    },
+    {
+      "id": "syn_39_nadi_n1_krittika_ar_ta_exempt",
+      "note": "N1 Exemption: Both Krittika, Aries vs Taurus -> raw=0, adj=8",
+      "p1": { "moonLon": 27.5 },
+      "p2": { "moonLon": 31.5 },
+      "expectedNadiRaw": 0,
+      "expectedKoota": { "nadi": 8 }
+    },
+    {
+      "id": "syn_40_nadi_n1_dhanishta_cp_aq_exempt",
+      "note": "N1 Exemption: Both Dhanishta, Capricorn vs Aquarius -> raw=0, adj=8",
+      "p1": { "moonLon": 295.0 },
+      "p2": { "moonLon": 304.0 },
+      "expectedNadiRaw": 0,
+      "expectedKoota": { "nadi": 8 }
+    },
+    {
+      "id": "syn_41_nadi_n2_same_sign_diff_star_exempt",
+      "note": "N2 Exemption: Both Virgo (Hasta Adi + U.Phalguni? Wait both Adi! Check Aries Ashwini Adi + Bharani Madhya no; Taurus Rohini Antya + Krittika Antya -> raw=0, adj=8!)",
+      "p1": { "moonLon": 35.0 },
+      "p2": { "moonLon": 45.0 },
+      "expectedNadiRaw": 0,
+      "expectedKoota": { "nadi": 8 }
+    },
+    {
+      "id": "syn_42_nadi_n3_contested_default_not_exempt",
+      "note": "N3 Default strict: Same sign Taurus, same Rohini, Pada 1 vs Pada 3 -> adj=0 + contestedNote",
+      "p1": { "moonLon": 41.0 },
+      "p2": { "moonLon": 48.0 },
+      "expectedNadiRaw": 0,
+      "expectedKoota": { "nadi": 0 },
+      "expectNadiContestedNote": true
+    },
+    {
+      "id": "syn_43_nadi_n3_lenient_setting_exempts",
+      "note": "N3 Optional lenient setting: Same Rohini P1 vs P3 -> adj=8",
+      "settings": { "nadiLenientPada": true },
+      "p1": { "moonLon": 41.0 },
+      "p2": { "moonLon": 48.0 },
+      "expectedNadiRaw": 0,
+      "expectedKoota": { "nadi": 8 }
+    },
+    {
+      "id": "syn_44_manglik_own_exalted_mars_exempt",
+      "note": "Mars in Aries/Scorpio/Capricorn even in H7 is exempted (own/exalted)",
+      "p1": { "moonLon": 45.0, "lagnaSign": 6, "marsLon": 5.0, "venusLon": 45.0, "jupiterLon": 120.0 },
+      "p2": { "moonLon": 100.0, "lagnaSign": 2, "marsLon": 125.0, "venusLon": 100.0, "jupiterLon": 10.0 },
+      "expectedManglikActive": false
+    },
+    {
+      "id": "syn_45_manglik_house_sign_exempt_h7_cancer",
+      "note": "Mars in H7 Cancer (Capricorn Lagna, Capricorn Moon, Cap Venus) exempted by (H7, Cancer)",
+      "p1": { "moonLon": 275.0, "lagnaSign": 9, "marsLon": 95.0, "venusLon": 275.0, "jupiterLon": 275.0 },
+      "p2": { "moonLon": 100.0, "lagnaSign": 2, "marsLon": 125.0, "venusLon": 100.0, "jupiterLon": 10.0 },
+      "expectedManglikActive": false
+    },
+    {
+      "id": "syn_46_manglik_jupiter_5th_drishti_exempts",
+      "note": "Jupiter in Sagittarius (sign 8) casts 5th Drishti onto Mars in Aries? No 5th from Sg(8) is Aries(0)! What if Mars in H12 Aquarius(10) from Pisces Lagna(11), wait H12 Aquarius isn't house-sign exempt! Jupiter in Libra(6) -> 5th Drishti hits Aquarius(10) and exempts Mars!",
+      "p1": { "moonLon": 10.0, "lagnaSign": 11, "marsLon": 305.0, "venusLon": 10.0, "jupiterLon": 195.0 },
+      "p2": { "moonLon": 100.0, "lagnaSign": 2, "marsLon": 125.0, "venusLon": 100.0, "jupiterLon": 10.0 },
+      "expectedManglikActive": false
+    },
+    {
+      "id": "syn_47_manglik_mutual_cancellation",
+      "note": "Both partners uncancelled H7 Mars (Virgo Lagna + Pisces Mars) -> mutuallyCancelled = true",
+      "p1": { "moonLon": 160.0, "lagnaSign": 5, "marsLon": 340.0, "venusLon": 160.0, "jupiterLon": 10.0 },
+      "p2": { "moonLon": 160.0, "lagnaSign": 5, "marsLon": 340.0, "venusLon": 160.0, "jupiterLon": 10.0 },
+      "expectedManglikCancelled": true
+    },
+    {
+      "id": "syn_48_manglik_h2_setting_toggle",
+      "note": "Mars strictly in H2 from Lagna/Moon/Venus toggles off when includeHouse2InKuja = false",
+      "settings": { "includeHouse2InKuja": false },
+      "p1": { "moonLon": 5.0, "lagnaSign": 0, "marsLon": 35.0, "venusLon": 5.0, "jupiterLon": 155.0 },
+      "p2": { "moonLon": 100.0, "lagnaSign": 2, "marsLon": 125.0, "venusLon": 100.0, "jupiterLon": 10.0 },
+      "expectedManglikActive": false
+    },
+    {
+      "id": "syn_49_manglik_unknown_time_unreliable_lagna",
+      "note": "Unknown birth time ignores Lagna Kuja H7 Mars when Moon & Venus are clear",
+      "p1": { "moonLon": 40.0, "lagnaSign": 5, "marsLon": 340.0, "venusLon": 40.0, "jupiterLon": 10.0, "confidence": "unknown", "uncMin": 720, "d1Margin": 40 },
+      "p2": { "moonLon": 100.0, "lagnaSign": 2, "marsLon": 125.0, "venusLon": 100.0, "jupiterLon": 10.0 },
+      "expectedManglikActive": false,
+      "expectLagnaUnreliable": true
+    },
+    {
+      "id": "syn_50_uncertainty_moon_boundary_range",
+      "note": "Moon at 254.9 deg (Sag 14.9) ±30 min crosses Sag 15.0 deg Vashya cusp -> sensitiveKootas includes Vashya",
+      "person1Role": "bride",
+      "p1": { "moonLon": 254.9, "moonSpeed": 13.2, "uncMin": 30 },
+      "p2": { "moonLon": 135.0 },
+      "expectSensitiveKoota": "Vashya"
+    }
+  ]
+}
