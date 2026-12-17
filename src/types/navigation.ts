@@ -23,10 +23,6 @@ export type KundliStackParamList = {
 
 export type AiStackParamList = {
   AiEntry: undefined;
-  AiSetup: undefined;
-  AiDownload: undefined;
-  AiReady: undefined;
-  AiUnsupported: undefined;
   AiPickProfile: undefined;
   AiChat: undefined;
 };

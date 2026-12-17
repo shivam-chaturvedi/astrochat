@@ -12,7 +12,6 @@ import {
   BirthPlace,
   BirthTimeConfidence,
   CalculationSettings,
-  ChatMessage,
   ComputedDivisionalChart,
   ComputedKundliBundle,
   ComputedPanchanga,
@@ -34,13 +33,11 @@ import {
   exportAllUserDataJson,
   loadActiveProfileId,
   loadCalcSettings,
-  loadChatHistory,
   loadNotificationSettings,
   loadPersistedProfiles,
   purgeAllUserData,
   saveActiveProfileId,
   saveCalcSettings,
-  saveChatHistory,
   saveNotificationSettings,
   savePersistedProfiles,
 } from '../services/profileStorage';
@@ -53,10 +50,6 @@ import {
 } from '../engine/kundliEngine';
 import { computeGocharaReport } from '../engine/gochara';
 import { computeKundliMilan } from '../engine/milan';
-import {
-  buildPiiStrippedAiContext,
-  generateChartGroundedReply,
-} from '../engine/aiContext';
 import {
   computeInitials,
   parseCoordsString,
@@ -137,10 +130,6 @@ interface AppStateContextValue {
   milanResult: MilanComparisonResult | null;
   isComparingMilan: boolean;
   compareMilan: () => Promise<MilanComparisonResult>;
-  chatMessages: ChatMessage[];
-  isAiResponding: boolean;
-  sendChatMessage: (text: string) => Promise<void>;
-  clearChatHistory: () => void;
   notificationSettings: NotificationSettings;
   toggleNotificationSetting: (
     key: Exclude<keyof NotificationSettings, 'quietHours'>,
@@ -185,11 +174,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [milanResult, setMilanResult] =
     useState<MilanComparisonResult | null>(null);
   const [isComparingMilan, setIsComparingMilan] = useState(false);
-
-  const [chatByProfile, setChatByProfile] = useState<
-    Record<string, ChatMessage[]>
-  >({});
-  const [isAiResponding, setIsAiResponding] = useState(false);
 
   const [notificationSettings, setNotificationSettings] =
     useState<NotificationSettings>(DEFAULT_NOTIFICATIONS);
@@ -678,63 +662,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   }, [milanPerson1, milanPerson2, profiles, bundlesByProfile, calcSettings]);
 
-  const chatMessages = useMemo(() => {
-    if (!activeProfile) return [];
-    const mem = chatByProfile[activeProfile.id];
-    if (mem) return mem;
-    return loadChatHistory(activeProfile.id);
-  }, [activeProfile, chatByProfile]);
-
-  const sendChatMessage = useCallback(
-    async (rawText: string) => {
-      const trimmed = rawText.trim();
-      if (!trimmed || !activeProfile || !activeBundle) return;
-
-      const userMsg: ChatMessage = {
-        id: `u_${Date.now()}`,
-        role: 'user',
-        text: trimmed,
-        timestamp: new Date().toISOString(),
-      };
-      const currentHistory = chatByProfile[activeProfile.id] ?? loadChatHistory(activeProfile.id);
-      const updatedWithUser = [...currentHistory, userMsg];
-      setChatByProfile(prev => ({ ...prev, [activeProfile.id]: updatedWithUser }));
-      saveChatHistory(activeProfile.id, updatedWithUser);
-
-      setIsAiResponding(true);
-      try {
-        const ctx = buildPiiStrippedAiContext({
-          profile: activeProfile,
-          bundle: activeBundle,
-          gochara: activeGochara,
-        });
-        const { text } = await generateChartGroundedReply({
-          question: trimmed,
-          context: ctx,
-        });
-        const aiMsg: ChatMessage = {
-          id: `a_${Date.now() + 1}`,
-          role: 'assistant',
-          text,
-          timestamp: new Date().toISOString(),
-        };
-        const withAi = [...updatedWithUser, aiMsg];
-        setChatByProfile(prev => ({ ...prev, [activeProfile.id]: withAi }));
-        saveChatHistory(activeProfile.id, withAi);
-      } finally {
-        setIsAiResponding(false);
-      }
-    },
-    [activeProfile, activeBundle, activeGochara, chatByProfile],
-  );
-
-  const clearChatHistory = useCallback(() => {
-    if (!activeProfile) return;
-    setChatByProfile(prev => ({ ...prev, [activeProfile.id]: [] }));
-    saveChatHistory(activeProfile.id, []);
-    showToast('Conversation cleared');
-  }, [activeProfile, showToast]);
-
   const toggleNotificationSetting = useCallback(
     (key: Exclude<keyof NotificationSettings, 'quietHours'>) => {
       setNotificationSettings(prev => {
@@ -755,7 +682,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setProfiles([]);
     setActiveProfileIdState(null);
     setBundlesByProfile({});
-    setChatByProfile({});
     setTodayPanchanga(null);
     setMilanResult(null);
     setMilanPerson1(EMPTY_MILAN_PERSON());
@@ -796,10 +722,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     milanResult,
     isComparingMilan,
     compareMilan,
-    chatMessages,
-    isAiResponding,
-    sendChatMessage,
-    clearChatHistory,
     notificationSettings,
     toggleNotificationSetting,
     isOffline,

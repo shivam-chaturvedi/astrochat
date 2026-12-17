@@ -1,135 +1,78 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
+  ScrollView,
+  Share,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { ActionButton } from '../../components/ActionButton';
 import { AppBar } from '../../components/AppBar';
 import { AppIcon } from '../../components/AppIcon';
-import { IconButton } from '../../components/IconButton';
+import { EmptyState } from '../../components/EmptyState';
+import { GlassCard } from '../../components/GlassCard';
 import { Orb } from '../../components/Orb';
 import { ScreenBackground } from '../../components/ScreenBackground';
-import { AI_NON_ADVISORY_DISCLAIMER } from '../../engine/aiContext';
+import { TagBadge } from '../../components/TagBadge';
+import {
+  AI_NON_ADVISORY_DISCLAIMER,
+  buildPiiStrippedAiContext,
+} from '../../engine/aiContext';
 import { useAppState } from '../../state/AppStateContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { RADII, SPACING, TYPOGRAPHY } from '../../theme/tokens';
-import { ChatMessage } from '../../types/astro';
 import { AiStackParamList } from '../../types/navigation';
-import { formatChatTimestamp } from '../../utils/timeNormalization';
 
 type Props = NativeStackScreenProps<AiStackParamList, 'AiChat'>;
-
-const SUGGESTED_QUESTIONS = [
-  'What does my current Dasha mean for me?',
-  'How does my career outlook look?',
-  'What should I know about marriage and relationships?',
-];
 
 export function AiChatScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const {
     activeProfile,
     activeBundle,
-    chatMessages,
-    isAiResponding,
-    sendChatMessage,
-    clearChatHistory,
+    activeGochara,
+    showToast,
   } = useAppState();
-
-  const [draft, setDraft] = useState('');
-  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const [showTelemetry, setShowTelemetry] = useState(true);
 
   const profileName = activeProfile?.name ?? 'Chart';
   const lagnaSign = activeBundle?.lagnaSign ?? activeProfile?.lagnaSign ?? '—';
   const moonSign = activeBundle?.planets[1]?.sign ?? activeProfile?.moonSign ?? '—';
   const dashaSummary = activeBundle?.dashaSummary ?? activeProfile?.dashaSummary ?? '—';
 
-  useEffect(() => {
-    if (chatMessages.length > 0 || isAiResponding) {
-      const timer = setTimeout(() => {
-        listRef.current?.scrollToEnd({ animated: true });
-      }, 80);
-      return () => clearTimeout(timer);
+  const aiContext = useMemo(() => {
+    if (!activeProfile || !activeBundle) return null;
+    return buildPiiStrippedAiContext({
+      profile: activeProfile,
+      bundle: activeBundle,
+      gochara: activeGochara,
+    });
+  }, [activeProfile, activeBundle, activeGochara]);
+
+  const contextJson = useMemo(
+    () => (aiContext ? JSON.stringify(aiContext, null, 2) : ''),
+    [aiContext],
+  );
+
+  const handleShareTelemetry = async () => {
+    if (!contextJson) return;
+    try {
+      await Share.share({
+        title: 'PII-Free Kundli Telemetry',
+        message: contextJson,
+      });
+    } catch {
+      showToast('Unable to share chart telemetry right now');
     }
-  }, [chatMessages.length, isAiResponding]);
-
-  const handleSend = () => {
-    const text = draft.trim();
-    if (!text || isAiResponding) return;
-    setDraft('');
-    sendChatMessage(text);
   };
-
-  const renderMessage = ({ item }: { item: ChatMessage }) => {
-    const isUser = item.role === 'user';
-    if (isUser) {
-      return (
-        <View
-          style={[
-            styles.userBubble,
-            {
-              backgroundColor: colors.accent,
-              borderColor: colors.accent,
-            },
-          ]}
-        >
-          <Text style={[styles.msgText, { color: colors.on }]}>{item.text}</Text>
-          {item.timestamp ? (
-            <Text style={[styles.msgTime, { color: colors.on }]}>
-              {formatChatTimestamp(item.timestamp)}
-            </Text>
-          ) : null}
-        </View>
-      );
-    }
-
-    return (
-      <View
-        style={[
-          styles.aiBubble,
-          {
-            backgroundColor: colors.glass,
-            borderColor: colors.line,
-          },
-        ]}
-      >
-        <View style={styles.aiHeader}>
-          <AppIcon name="ai-chat" size={13} color={colors.accent} />
-          <Text style={[styles.aiLabel, { color: colors.accent }]}>
-            Astrologer
-          </Text>
-          {item.timestamp ? (
-            <Text style={[styles.msgTime, { color: colors.muted }]}>
-              {` · ${formatChatTimestamp(item.timestamp)}`}
-            </Text>
-          ) : null}
-        </View>
-        <Text style={[styles.msgText, { color: colors.text }]}>{item.text}</Text>
-      </View>
-    );
-  };
-
-  const canSend = draft.trim().length > 0 && !isAiResponding;
 
   return (
     <ScreenBackground>
       <AppBar
         title={profileName}
-        sub="On this phone · Works offline"
+        sub="AI Astrologer · Telemetry Ready"
         onBack={() => navigation.goBack()}
-        right={
-          <IconButton
-            icon="plus"
-            onPress={clearChatHistory}
-            accessibilityLabel="New conversation"
-          />
-        }
       />
 
       {/* Moon, Lagna and Dasha context bar */}
@@ -145,7 +88,8 @@ export function AiChatScreen({ navigation }: Props) {
         <View
           style={[
             styles.contextCell,
-            { borderRightWidth: 1, borderRightColor: colors.line },
+            styles.cellDivider,
+            { borderRightColor: colors.line },
           ]}
         >
           <Text style={[styles.contextSmall, { color: colors.muted }]}>
@@ -158,7 +102,8 @@ export function AiChatScreen({ navigation }: Props) {
         <View
           style={[
             styles.contextCell,
-            { borderRightWidth: 1, borderRightColor: colors.line },
+            styles.cellDivider,
+            { borderRightColor: colors.line },
           ]}
         >
           <Text style={[styles.contextSmall, { color: colors.muted }]}>
@@ -181,116 +126,85 @@ export function AiChatScreen({ navigation }: Props) {
         </View>
       </View>
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        {chatMessages.length === 0 && !isAiResponding ? (
-          <View style={styles.emptyChatWrap}>
-            <Orb size={86} />
-            <Text style={[TYPOGRAPHY.emptyTitle, styles.emptyTitle, { color: colors.text }]}>
-              {`Ask about ${profileName}'s Kundli`}
-            </Text>
-            <Text style={[TYPOGRAPHY.bodySm, styles.emptyDesc, { color: colors.muted }]}>
-              {`Ask about career, marriage, finances, health, or Dasha periods.\n${AI_NON_ADVISORY_DISCLAIMER}`}
-            </Text>
-            <View style={styles.promptList}>
-              {SUGGESTED_QUESTIONS.map(prompt => (
-                <Pressable
-                  key={prompt}
-                  onPress={() => sendChatMessage(prompt)}
-                  android_ripple={{ color: colors.ripple }}
-                  style={({ pressed }) => [
-                    styles.promptItem,
-                    {
-                      backgroundColor: colors.glass,
-                      borderColor: colors.line,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <Text style={[TYPOGRAPHY.bodySm, styles.promptText, { color: colors.text }]}>
-                    {prompt}
-                  </Text>
-                  <AppIcon name="arrow-right" size={13} color={colors.accent} />
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ) : (
-          <FlatList
-            ref={listRef}
-            data={chatMessages}
-            keyExtractor={item => item.id}
-            renderItem={renderMessage}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-            ListFooterComponent={
-              isAiResponding ? (
-                <View
-                  style={[
-                    styles.aiBubble,
-                    styles.thinkingBubble,
-                    {
-                      backgroundColor: colors.glass,
-                      borderColor: colors.line,
-                    },
-                  ]}
-                >
-                  <Orb size={20} spin />
-                  <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
-                    Reading chart...
-                  </Text>
-                </View>
-              ) : undefined
-            }
-          />
-        )}
-
-        {/* ChatGPT-style multiline composer */}
-        <View
-          style={[
-            styles.composerWrap,
-            {
-              borderTopColor: colors.line,
-              backgroundColor: colors.bar,
-            },
-          ]}
+      {!activeProfile || !activeBundle || !aiContext ? (
+        <EmptyState
+          icon="ai-chat"
+          title="Select a computed chart"
+          description="Choose a Kundli profile to inspect its PII-stripped Swiss Ephemeris telemetry."
+        />
+      ) : (
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.scrollBody}
+          showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.composerBox, { borderColor: colors.line, backgroundColor: colors.glass }]}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              placeholder="Message AI Astrologer..."
-              placeholderTextColor={colors.muted}
-              multiline
-              maxLength={1000}
-              style={[TYPOGRAPHY.input, styles.composerInput, { color: colors.text }]}
-              selectionColor={colors.accent}
-            />
-            <Pressable
-              onPress={handleSend}
-              disabled={!canSend}
-              accessibilityRole="button"
-              accessibilityLabel="Send message"
-              style={({ pressed }) => [
-                styles.sendBtn,
-                {
-                  backgroundColor: canSend ? colors.accent : colors.glass2,
-                  opacity: pressed && canSend ? 0.8 : 1,
-                },
-              ]}
-            >
-              <AppIcon
-                name="send"
-                size={15}
-                color={canSend ? colors.on : colors.muted}
-              />
-            </Pressable>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
+          <GlassCard style={styles.statusCard}>
+            <View style={styles.statusHeader}>
+              <Orb size={36} />
+              <View style={styles.statusTextWrap}>
+                <Text style={[TYPOGRAPHY.emptyTitle, { color: colors.text }]}>
+                  AI Backend Not Connected
+                </Text>
+                <TagBadge label="No canned replies" tone="warn" />
+              </View>
+            </View>
+            <Text style={[TYPOGRAPHY.bodySm, styles.bodyCopy, { color: colors.muted }]}>
+              No local or remote LLM backend is configured in this open-source build. Canned keyword answers have been removed so the app never returns scripted interpretations.
+            </Text>
+            <Text style={[TYPOGRAPHY.bodySm, styles.disclaimerText, { color: colors.muted }]}>
+              {AI_NON_ADVISORY_DISCLAIMER}
+            </Text>
+          </GlassCard>
+
+          <GlassCard style={styles.telemetryCard}>
+            <View style={styles.telemetryTop}>
+              <View style={styles.telemetryTitleRow}>
+                <AppIcon name="shield-check" size={16} color={colors.accent} />
+                <Text style={[TYPOGRAPHY.label, { color: colors.text }]}>
+                  PII-Stripped Telemetry Preview
+                </Text>
+              </View>
+              <TagBadge label="0 PII fields" tone="good" />
+            </View>
+            <Text style={[TYPOGRAPHY.bodySm, styles.telemetryNote, { color: colors.muted }]}>
+              Name, exact birthdate string, and birthplace city are omitted before any future LLM prompt.
+            </Text>
+
+            <View style={styles.actionRow}>
+              <View style={styles.flex}>
+                <ActionButton
+                  title={showTelemetry ? 'Hide JSON' : 'Show JSON'}
+                  variant="ghost"
+                  onPress={() => setShowTelemetry(v => !v)}
+                />
+              </View>
+              <View style={styles.flex}>
+                <ActionButton
+                  title="Share JSON"
+                  icon="send"
+                  onPress={handleShareTelemetry}
+                />
+              </View>
+            </View>
+
+            {showTelemetry ? (
+              <View
+                style={[
+                  styles.jsonBox,
+                  {
+                    backgroundColor: colors.glass2,
+                    borderColor: colors.line,
+                  },
+                ]}
+              >
+                <Text style={[styles.jsonText, { color: colors.text }]} selectable>
+                  {contextJson}
+                </Text>
+              </View>
+            ) : null}
+          </GlassCard>
+        </ScrollView>
+      )}
     </ScreenBackground>
   );
 }
@@ -310,6 +224,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     alignItems: 'center',
   },
+  cellDivider: {
+    borderRightWidth: 1,
+  },
   contextSmall: {
     fontSize: 11,
   },
@@ -318,116 +235,67 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 1,
   },
-  emptyChatWrap: {
-    flex: 1,
+  scrollBody: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.base,
+    paddingBottom: 28,
+    gap: SPACING.md,
+  },
+  statusCard: {
+    padding: SPACING.base,
+    gap: 10,
+  },
+  statusHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.xl,
+    gap: 12,
   },
-  emptyTitle: {
-    marginTop: 16,
-    textAlign: 'center',
-  },
-  emptyDesc: {
-    marginTop: 6,
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  promptList: {
-    width: '100%',
-    gap: SPACING.sm,
-  },
-  promptItem: {
+  statusTextWrap: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    paddingHorizontal: SPACING.base,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderRadius: RADII.lg,
-    overflow: 'hidden',
-  },
-  promptText: {
-    flex: 1,
-  },
-  listContent: {
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.base,
-    paddingBottom: SPACING.lg,
-    gap: 12,
-  },
-  userBubble: {
-    alignSelf: 'flex-end',
-    maxWidth: '84%',
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 12,
-    borderBottomRightRadius: 4,
-    borderWidth: 1,
-  },
-  aiBubble: {
-    alignSelf: 'flex-start',
-    maxWidth: '90%',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
-  },
-  aiHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 5,
-  },
-  aiLabel: {
-    fontSize: 11.5,
-    fontWeight: '600',
-  },
-  msgText: {
-    fontSize: 14,
-    lineHeight: 22,
-  },
-  msgTime: {
-    fontSize: 10.5,
-    opacity: 0.72,
-    marginTop: 4,
-    alignSelf: 'flex-end',
-  },
-  thinkingBubble: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-  },
-  composerWrap: {
-    borderTopWidth: 1,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: 10,
-  },
-  composerBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
     gap: 8,
-    borderWidth: 1,
-    borderRadius: RADII.xl,
-    paddingLeft: 14,
-    paddingRight: 6,
-    paddingVertical: 6,
+    flexWrap: 'wrap',
   },
-  composerInput: {
-    flex: 1,
-    minHeight: 38,
-    maxHeight: 112,
-    paddingTop: 8,
-    paddingBottom: 8,
+  bodyCopy: {
+    lineHeight: 20,
   },
-  sendBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: RADII.lg,
+  disclaimerText: {
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  telemetryCard: {
+    padding: SPACING.base,
+    gap: 10,
+  },
+  telemetryTop: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  telemetryTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  telemetryNote: {
+    lineHeight: 17,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  jsonBox: {
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    padding: 12,
+  },
+  jsonText: {
+    fontFamily: 'monospace',
+    fontSize: 11.5,
+    lineHeight: 17,
   },
 });

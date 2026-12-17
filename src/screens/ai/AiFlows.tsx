@@ -49,38 +49,6 @@ export function AiEntryScreen({
   );
 }
 
-export function AiSetupScreen({
-  navigation,
-}: NativeStackScreenProps<AiStackParamList, 'AiSetup'>) {
-  return (
-    <AiPickProfileContent onOpenChat={() => navigation.replace('AiChat')} />
-  );
-}
-
-export function AiDownloadScreen({
-  navigation,
-}: NativeStackScreenProps<AiStackParamList, 'AiDownload'>) {
-  return (
-    <AiPickProfileContent onOpenChat={() => navigation.replace('AiChat')} />
-  );
-}
-
-export function AiReadyScreen({
-  navigation,
-}: NativeStackScreenProps<AiStackParamList, 'AiReady'>) {
-  return (
-    <AiPickProfileContent onOpenChat={() => navigation.replace('AiChat')} />
-  );
-}
-
-export function AiUnsupportedScreen({
-  navigation,
-}: NativeStackScreenProps<AiStackParamList, 'AiUnsupported'>) {
-  return (
-    <AiPickProfileContent onOpenChat={() => navigation.replace('AiChat')} />
-  );
-}
-
 export function AiPickProfileScreen({
   navigation,
 }: NativeStackScreenProps<AiStackParamList, 'AiPickProfile'>) {
@@ -112,7 +80,7 @@ function AiPickProfileContent({ onOpenChat }: { onOpenChat: () => void }) {
               Choose chart to inspect
             </Text>
             <Text style={[TYPOGRAPHY.sub, { color: colors.muted, marginTop: 4 }]}>
-              PII-free telemetry · Offline Vedic interpretation
+              Select a chart to inspect PII-free telemetry
             </Text>
           </View>
         }

@@ -252,12 +252,16 @@ describe('Vedic Jyotish Calculation Engine & Parity Suite', () => {
     expect(milan.totalScore).toBeGreaterThanOrEqual(0);
     expect(milan.totalScore).toBeLessThanOrEqual(36);
 
-    // PII stripping audit: name/dob/birthplace must never leak into AI context JSON
+    // PII stripping audit: name/dob/birthplace/coords/timezone must never leak into AI context JSON
     const ctx = buildPiiStrippedAiContext({ profile: p1, bundle: b1 });
     const serialized = JSON.stringify(ctx);
     expect(serialized).not.toContain('Rao Ex118');
     expect(serialized).not.toContain('Jodhpur');
     expect(serialized).not.toContain('1967');
+    expect(serialized).not.toContain('26.3');
+    expect(serialized).not.toContain('73.066');
+    expect(serialized).not.toContain('Asia/Kolkata');
+    expect(serialized).not.toContain('17:40');
   });
 
   it('validates strict parsers without silent fallbacks, formats ISO chat times, and computes today Panchanga', async () => {

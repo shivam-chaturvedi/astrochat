@@ -16,12 +16,8 @@ import { AppIcon, AppIconName } from '../components/AppIcon';
 import { ToastBanner } from '../components/ToastBanner';
 import { AiChatScreen } from '../screens/ai/AiChatScreen';
 import {
-  AiDownloadScreen,
   AiEntryScreen,
   AiPickProfileScreen,
-  AiReadyScreen,
-  AiSetupScreen,
-  AiUnsupportedScreen,
 } from '../screens/ai/AiFlows';
 import { HoroscopeScreen } from '../screens/horoscope/HoroscopeScreen';
 import { NotificationsScreen } from '../screens/horoscope/NotificationsScreen';
@@ -74,10 +70,6 @@ function AiNavigator() {
   return (
     <AiStack.Navigator screenOptions={stackScreenOptions}>
       <AiStack.Screen name="AiEntry" component={AiEntryScreen} />
-      <AiStack.Screen name="AiSetup" component={AiSetupScreen} />
-      <AiStack.Screen name="AiDownload" component={AiDownloadScreen} />
-      <AiStack.Screen name="AiReady" component={AiReadyScreen} />
-      <AiStack.Screen name="AiUnsupported" component={AiUnsupportedScreen} />
       <AiStack.Screen name="AiPickProfile" component={AiPickProfileScreen} />
       <AiStack.Screen name="AiChat" component={AiChatScreen} />
     </AiStack.Navigator>

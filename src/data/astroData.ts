@@ -9,10 +9,3 @@ export {
   HOUSE_MEANINGS,
   ALL_D1_TO_D60_ITEMS as VARGA_INFO,
 } from './astroConstants';
-
-export const AI_MODEL = {
-  name: 'AstroChat Chart Assistant',
-  version: 'On-Device Deterministic + Optional Proxy',
-  sizeLabel: '0 MB extra (Offline Engine)',
-  notes: 'Uses strictly PII-stripped astrological telemetry from your Swiss Ephemeris calculation bundle.',
-};
