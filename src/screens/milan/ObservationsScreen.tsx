@@ -82,7 +82,7 @@ export function ObservationsScreen({ navigation }: Props) {
         ) : null}
 
         <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
-          A score is one input. It does not decide how a relationship will go.
+          {milanResult.disclaimer}
         </Text>
       </ScrollView>
     </ScreenBackground>

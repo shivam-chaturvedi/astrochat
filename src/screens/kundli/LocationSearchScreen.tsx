@@ -15,10 +15,15 @@ import { useAppState } from '../../state/AppStateContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACING, TYPOGRAPHY } from '../../theme/tokens';
 import { BirthPlace } from '../../types/astro';
-import { KundliStackParamList } from '../../types/navigation';
+import {
+  KundliStackParamList,
+  MilanStackParamList,
+} from '../../types/navigation';
 import { formatCoordsDisplay } from '../../utils/timeNormalization';
 
-type Props = NativeStackScreenProps<KundliStackParamList, 'LocationSearch'>;
+type Props =
+  | NativeStackScreenProps<KundliStackParamList, 'LocationSearch'>
+  | NativeStackScreenProps<MilanStackParamList, 'MilanLocationSearch'>;
 
 export function LocationSearchScreen({ navigation, route }: Props) {
   const { target } = route.params;

@@ -80,6 +80,10 @@ function MilanNavigator() {
   return (
     <MilanStack.Navigator screenOptions={stackScreenOptions}>
       <MilanStack.Screen name="MilanSetup" component={MilanSetupScreen} />
+      <MilanStack.Screen
+        name="MilanLocationSearch"
+        component={LocationSearchScreen}
+      />
       <MilanStack.Screen name="MilanResult" component={MilanResultScreen} />
       <MilanStack.Screen name="KootaDetail" component={KootaDetailScreen} />
       <MilanStack.Screen name="Observations" component={ObservationsScreen} />

@@ -20,6 +20,7 @@ interface ListRowProps {
   onPress?: () => void;
   last?: boolean;
   compact?: boolean;
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -32,6 +33,7 @@ export const ListRow = React.memo(function ListRow({
   onPress,
   last = false,
   compact = false,
+  accessibilityLabel,
   style,
 }: ListRowProps) {
   const { colors } = useTheme();
@@ -70,6 +72,7 @@ export const ListRow = React.memo(function ListRow({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
         android_ripple={{ color: colors.ripple }}
         style={({ pressed }) => [
           ...rowStyle,

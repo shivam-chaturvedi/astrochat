@@ -55,22 +55,34 @@ export function KootaDetailScreen({ navigation, route }: Props) {
             {koota.name}
           </Text>
           <Text style={[styles.bigScore, { color: colors.text }]}>
-            {`${koota.score} / ${koota.max}`}
+            {`${koota.adjustedScore} / ${koota.max}`}
           </Text>
+          {koota.rawScore !== koota.adjustedScore ? (
+            <Text style={[TYPOGRAPHY.sub, { color: colors.muted }]}>
+              {`Raw score before exemption: ${koota.rawScore} / ${koota.max}`}
+            </Text>
+          ) : null}
           <TagBadge label={koota.tagLabel} tone={koota.tagTone} />
         </GlassCard>
 
         <GlassCard>
-          <ListRow title={milanResult?.person1Name ?? 'Person 1'} sub={koota.person1Attr} />
+          <ListRow title={milanResult?.person1Name ?? 'Partner 1'} sub={koota.person1Attr} />
           <ListRow
-            title={milanResult?.person2Name ?? 'Person 2'}
+            title={milanResult?.person2Name ?? 'Partner 2'}
             sub={koota.person2Attr}
-            last={!koota.exceptionApplied}
+            last={!koota.exceptionApplied && !koota.contestedNote}
           />
           {koota.exceptionApplied ? (
             <ListRow
               title="Classical Exemption Applied"
               sub={koota.exceptionApplied}
+              last={!koota.contestedNote}
+            />
+          ) : null}
+          {koota.contestedNote ? (
+            <ListRow
+              title="Regional Variation Notice"
+              sub={koota.contestedNote}
               last
             />
           ) : null}

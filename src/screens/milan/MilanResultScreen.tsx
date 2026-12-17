@@ -21,7 +21,7 @@ type Props = NativeStackScreenProps<MilanStackParamList, 'MilanResult'>;
 export function MilanResultScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { milanResult } = useAppState();
+  const { milanResult, lastMilanPerf } = useAppState();
 
   if (!milanResult) {
     return (
@@ -42,7 +42,11 @@ export function MilanResultScreen({ navigation }: Props) {
     );
   }
 
-  const pct = (milanResult.totalScore / milanResult.maxScore) * 100;
+  const pct = (milanResult.adjustedTotalScore / milanResult.maxScore) * 100;
+  const hasRawDiff = milanResult.rawTotalScore !== milanResult.adjustedTotalScore;
+  const range = milanResult.scoreRange;
+  const hasRangeSpread =
+    range !== undefined && range.sensitiveKootas.length > 0;
 
   return (
     <ScreenBackground>
@@ -52,18 +56,18 @@ export function MilanResultScreen({ navigation }: Props) {
         style={styles.flex}
         contentContainerStyle={[
           styles.body,
-          { paddingBottom: Math.max(insets.bottom, 16) + 20 },
+          { paddingBottom: Math.max(insets.bottom, 16) + 24 },
         ]}
         showsVerticalScrollIndicator={false}
       >
         <GlassCard padded>
           <View style={styles.heroCenter}>
             <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
-              {`${milanResult.person1Name} and ${milanResult.person2Name}`}
+              {`${milanResult.person1Name} (${milanResult.symmetricMode ? 'Symmetric' : milanResult.person1Role}) · ${milanResult.person2Name} (${milanResult.symmetricMode ? 'Symmetric' : milanResult.person2Role})`}
             </Text>
             <View style={styles.scoreRow}>
               <Text style={[styles.scoreBig, { color: colors.text }]}>
-                {String(milanResult.totalScore)}
+                {String(milanResult.adjustedTotalScore)}
               </Text>
               <Text style={[styles.scoreMax, { color: colors.muted }]}>
                 {` / ${milanResult.maxScore}`}
@@ -74,7 +78,29 @@ export function MilanResultScreen({ navigation }: Props) {
               tone={milanResult.verdictTone}
               style={styles.centerBadge}
             />
+            {hasRawDiff ? (
+              <TagBadge
+                label={`Raw Score: ${milanResult.rawTotalScore} · Adjusted: ${milanResult.adjustedTotalScore} (${milanResult.firedExceptions.length} exemption)`}
+                tone="warn"
+                style={styles.centerBadge}
+              />
+            ) : (
+              <Text style={[TYPOGRAPHY.sub, { color: colors.muted }]}>
+                {`Raw score: ${milanResult.rawTotalScore} / ${milanResult.maxScore}`}
+              </Text>
+            )}
+            {hasRangeSpread && range ? (
+              <View style={styles.rangeBox}>
+                <TagBadge
+                  label={`Uncertainty range: ${range.minAdjusted}–${range.maxAdjusted} / 36 (${range.sensitiveKootas.join(', ')})`}
+                  tone="warn"
+                />
+              </View>
+            ) : null}
             <ProgressMeter percent={pct} />
+            <Text style={[TYPOGRAPHY.sub, styles.conventionNote, { color: colors.muted }]}>
+              {milanResult.bandConventionNote}
+            </Text>
           </View>
         </GlassCard>
 
@@ -88,11 +114,16 @@ export function MilanResultScreen({ navigation }: Props) {
             lead={<AppIcon name="moon" size={16} color={colors.accent} />}
             title={milanResult.person2Name}
             sub={milanResult.person2Summary}
+          />
+          <ListRow
+            lead={<IconBox name="compass" />}
+            title="Calculation Provenance"
+            sub={`Ayanamsa: ${milanResult.ayanamsa.toUpperCase()} (${milanResult.nodeMode} node) · SwissEph ${milanResult.engineVersion} · tzdata ${milanResult.tzdataVersion}${lastMilanPerf ? ` · ${lastMilanPerf.totalMs} ms (${lastMilanPerf.mode})` : ''}`}
             last
           />
         </GlassCard>
 
-        <SectionLabel title="Ashtakoota" />
+        <SectionLabel title="Ashtakoota (36-Point System)" />
         <GlassCard>
           {milanResult.ashtakoota.map((k, idx) => (
             <Pressable
@@ -101,6 +132,8 @@ export function MilanResultScreen({ navigation }: Props) {
                 navigation.navigate('KootaDetail', { kootaId: k.id })
               }
               android_ripple={{ color: colors.ripple }}
+              accessibilityRole="button"
+              accessibilityLabel={`${k.name} ${k.adjustedScore} of ${k.max}`}
               style={({ pressed }) => [
                 styles.kootaRow,
                 idx < milanResult.ashtakoota.length - 1
@@ -110,16 +143,24 @@ export function MilanResultScreen({ navigation }: Props) {
               ]}
             >
               <View style={styles.kootaTextCol}>
-                <Text style={[TYPOGRAPHY.rowTitle, { color: colors.text }]}>
-                  {k.name}
-                </Text>
+                <View style={styles.kootaTitleLine}>
+                  <Text style={[TYPOGRAPHY.rowTitle, { color: colors.text }]}>
+                    {k.name}
+                  </Text>
+                  {k.rawScore !== k.adjustedScore ? (
+                    <TagBadge
+                      label={`Raw ${k.rawScore} → ${k.adjustedScore}`}
+                      tone="warn"
+                    />
+                  ) : null}
+                </View>
                 <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
                   {k.summary}
                 </Text>
-                <ProgressMeter percent={(k.score / k.max) * 100} />
+                <ProgressMeter percent={(k.adjustedScore / k.max) * 100} />
               </View>
               <Text style={[TYPOGRAPHY.val, { color: colors.text }]}>
-                {`${k.score} / ${k.max}`}
+                {`${k.adjustedScore} / ${k.max}`}
               </Text>
               <AppIcon
                 name="chevron-right"
@@ -130,7 +171,7 @@ export function MilanResultScreen({ navigation }: Props) {
           ))}
         </GlassCard>
 
-        <SectionLabel title="Key checks" />
+        <SectionLabel title="Key Classical Checks" />
         <GlassCard>
           <ListRow
             lead={<IconBox name="shield-check" />}
@@ -171,6 +212,65 @@ export function MilanResultScreen({ navigation }: Props) {
           />
         </GlassCard>
 
+        <SectionLabel title="Manglik 3-Chart Reference Breakdown" />
+        <GlassCard>
+          {milanResult.manglikDetail.person1Refs.map(ref => (
+            <ListRow
+              key={`p1-${ref.reference}`}
+              title={`${milanResult.person1Name} · From ${ref.reference}`}
+              sub={ref.statusText}
+              end={
+                <TagBadge
+                  label={
+                    ref.unreliableDueToUncertainty
+                      ? 'Unreliable'
+                      : ref.active
+                        ? 'Active'
+                        : ref.exempted
+                          ? 'Exempted'
+                          : 'Clear'
+                  }
+                  tone={
+                    ref.unreliableDueToUncertainty
+                      ? 'warn'
+                      : ref.active
+                        ? 'warn'
+                        : 'good'
+                  }
+                />
+              }
+            />
+          ))}
+          {milanResult.manglikDetail.person2Refs.map((ref, idx) => (
+            <ListRow
+              key={`p2-${ref.reference}`}
+              title={`${milanResult.person2Name} · From ${ref.reference}`}
+              sub={ref.statusText}
+              end={
+                <TagBadge
+                  label={
+                    ref.unreliableDueToUncertainty
+                      ? 'Unreliable'
+                      : ref.active
+                        ? 'Active'
+                        : ref.exempted
+                          ? 'Exempted'
+                          : 'Clear'
+                  }
+                  tone={
+                    ref.unreliableDueToUncertainty
+                      ? 'warn'
+                      : ref.active
+                        ? 'warn'
+                        : 'good'
+                  }
+                />
+              }
+              last={idx === milanResult.manglikDetail.person2Refs.length - 1}
+            />
+          ))}
+        </GlassCard>
+
         <GlassCard>
           <ListRow
             lead={<IconBox name="clock" />}
@@ -193,6 +293,10 @@ export function MilanResultScreen({ navigation }: Props) {
           icon="info"
           onPress={() => navigation.navigate('Observations')}
         />
+
+        <Text style={[TYPOGRAPHY.sub, styles.disclaimerText, { color: colors.muted }]}>
+          {milanResult.disclaimer}
+        </Text>
       </ScrollView>
     </ScreenBackground>
   );
@@ -229,6 +333,14 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: 6,
   },
+  rangeBox: {
+    marginTop: 4,
+    marginBottom: 6,
+  },
+  conventionNote: {
+    marginTop: 8,
+    textAlign: 'center',
+  },
   kootaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -239,5 +351,16 @@ const styles = StyleSheet.create({
   kootaTextCol: {
     flex: 1,
     minWidth: 0,
+  },
+  kootaTitleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  disclaimerText: {
+    marginTop: 12,
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });
