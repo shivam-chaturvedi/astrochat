@@ -41,6 +41,7 @@ import {
   wholeSignHouse,
 } from './core';
 import {
+  computeActiveMahadashaEndJd,
   computeAshtottariDashaSummary,
   computeVimshottariDasha,
   computeYoginiDashaSummary,
@@ -487,4 +488,142 @@ export async function computeTodayPanchanga(params: {
     moonsetJd: arr[81],
     crossingJds: crossings,
   });
+}
+
+export interface MinimalMilanChartData {
+  inputHash: string;
+  planets: PlanetPosition[];
+  lagnaSignIndex: number;
+  d1LagnaMargin: number;
+  activeMdEndJd: number;
+  ayanamsa: AyanamsaSystem;
+  nodeMode: NodeMode;
+  engineVersion: string;
+  tzdataVersion: string;
+  ephemModeUsed: 'SEFLG_SWIEPH' | 'SEFLG_MOSEPH';
+  fromBundleCache: boolean;
+}
+
+/**
+ * Fast Milan chart resolver: reuses full ComputedKundliBundle cache when available,
+ * otherwise runs a single C++ computeBirthBatch call skipping Varga/Panchanga/5-level Dasha trees.
+ */
+export async function computeMinimalMilanChartData(
+  profile: KundliProfile,
+  opts?: { cachedBundle?: ComputedKundliBundle | null; refNowDate?: Date },
+): Promise<MinimalMilanChartData> {
+  const runtimeMeta = getEngineRuntimeMeta();
+  const tzVer = runtimeMeta.tzdataVersion || '2026f';
+  const ayanamsa = profile.settings?.ayanamsa ?? 'lahiri';
+  const nodeMode = profile.settings?.nodeMode ?? 'mean';
+  const inputHash = buildProfileInputHash(profile, ENGINE_VERSION, tzVer);
+
+  const memCached =
+    opts?.cachedBundle && opts.cachedBundle.inputHash === inputHash
+      ? opts.cachedBundle
+      : null;
+  const cached = memCached ?? loadCachedKundliBundle(profile.id, inputHash);
+  if (cached) {
+    const activeMd = cached.vimshottariTree.find(n => n.active);
+    return {
+      inputHash,
+      planets: cached.planets,
+      lagnaSignIndex: cached.lagnaSignIndex,
+      d1LagnaMargin: cached.timeMeta.marginsMinutes.d1Lagna,
+      activeMdEndJd: activeMd?.endJd ?? 0,
+      ayanamsa,
+      nodeMode,
+      engineVersion: ENGINE_VERSION,
+      tzdataVersion: cached.timeMeta.tzdataVersion,
+      ephemModeUsed: cached.timeMeta.ephemModeUsed,
+      fromBundleCache: true,
+    };
+  }
+
+  const d = parseBirthDateString(profile.dateOfBirth);
+  const t = parseBirthTimeString(profile.timeOfBirth);
+  const arr = await computeBirthBatch({
+    year: d.year,
+    month: d.month,
+    day: d.day,
+    hour: t.hour,
+    minute: t.minute,
+    second: t.second,
+    ianaTimezone: profile.timezone || 'UTC',
+    hasManualOffset: typeof profile.manualUtcOffsetMinutes === 'number',
+    manualOffsetMinutes: profile.manualUtcOffsetMinutes ?? 0,
+    dstFold: profile.dstFold ?? 0,
+    latitude: profile.latitude,
+    longitude: profile.longitude,
+    altitudeMeters: 0,
+    ayanamsa,
+    nodeMode,
+    houseSystem: 80,
+    sunriseFlags: 768,
+    ephemModeReq: 1,
+    includeSensitivityScan: true,
+  });
+
+  const jdUt1 = arr[0];
+  const ephemModeUsed =
+    Math.round(arr[6]) === 0 ? 'SEFLG_SWIEPH' : 'SEFLG_MOSEPH';
+  const lagnaLon = norm360(arr[62]);
+  const lagnaSignIndex = signOf(lagnaLon);
+  const d1LagnaMargin = Number((arr[82] ?? 0).toFixed(2));
+
+  const planets: PlanetPosition[] = CLASSICAL_NINE_ORDER.map((name, idx) => {
+    const base = 14 + idx * 4;
+    const lon = norm360(arr[base]);
+    const sIdx = signOf(lon);
+    const degVal = degInSign(lon);
+    const parts = dmsParts(degVal);
+    const nak = nakshatraOf(lon);
+    return {
+      id: PLANET_ABBR[name].toLowerCase(),
+      name,
+      abbr: PLANET_ABBR[name],
+      lon,
+      lat: arr[base + 1],
+      distAu: arr[base + 2],
+      speedLon: arr[base + 3],
+      signIndex: sIdx,
+      sign: signName(sIdx),
+      degree: parts.degree,
+      minute: parts.minute,
+      second: parts.second,
+      dms: parts.dms,
+      nakshatra: nak.name,
+      nakshatraLord: nak.lord,
+      pada: nak.pada,
+      house: wholeSignHouse(sIdx, lagnaSignIndex),
+      status: '',
+      isRetrograde: false,
+      isCombust: false,
+      dignity: 'Neutral',
+      functionalNature: 'Neutral',
+      lordOfHouses: [],
+    };
+  });
+
+  const nowDate = opts?.refNowDate ?? new Date();
+  const nowJd = nowDate.getTime() / 86400000 + 2440587.5;
+  const activeMdEndJd = computeActiveMahadashaEndJd(
+    planets[1].lon,
+    jdUt1,
+    nowJd,
+  );
+
+  return {
+    inputHash,
+    planets,
+    lagnaSignIndex,
+    d1LagnaMargin,
+    activeMdEndJd,
+    ayanamsa,
+    nodeMode,
+    engineVersion: ENGINE_VERSION,
+    tzdataVersion: tzVer,
+    ephemModeUsed,
+    fromBundleCache: false,
+  };
 }

@@ -9,6 +9,31 @@ import { formatJdInOffset } from '../../utils/timeNormalization';
 
 const DAYS_PER_SAVANA_YEAR = 365.2425;
 
+export function computeActiveMahadashaEndJd(
+  moonLonSidereal: number,
+  birthJdUt: number,
+  nowJdUt: number,
+): number {
+  const nak = nakshatraOf(moonLonSidereal);
+  const startLord = nak.lord;
+  const startIdx = VIMSHOTTARI_ORDER.indexOf(
+    startLord as (typeof VIMSHOTTARI_ORDER)[number],
+  );
+  const mdFullYears = VIMSHOTTARI_YEARS[startLord];
+  const elapsedYears = nak.fractionElapsed * mdFullYears;
+  let cursor = birthJdUt - elapsedYears * DAYS_PER_SAVANA_YEAR;
+
+  for (let i = 0; i < 9; i++) {
+    const mdLord = VIMSHOTTARI_ORDER[(startIdx + i) % 9];
+    const mdEnd = cursor + VIMSHOTTARI_YEARS[mdLord] * DAYS_PER_SAVANA_YEAR;
+    if (nowJdUt >= cursor && nowJdUt < mdEnd) {
+      return mdEnd;
+    }
+    cursor = mdEnd;
+  }
+  return 0;
+}
+
 function buildChildrenRecursive(
   lord: string,
   startJd: number,

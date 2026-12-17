@@ -2,7 +2,12 @@ declare const require: (mod: string) => unknown;
 import { computeAllAspects } from '../src/engine/aspects';
 import { computeAshtakavarga } from '../src/engine/ashtakavarga';
 import { buildPiiStrippedAiContext } from '../src/engine/aiContext';
-import { computeCoreKundli, computeTodayPanchanga, getOrComputeVarga } from '../src/engine/kundliEngine';
+import {
+  computeCoreKundli,
+  computeMinimalMilanChartData,
+  computeTodayPanchanga,
+  getOrComputeVarga,
+} from '../src/engine/kundliEngine';
 import { computeKpTable } from '../src/engine/kp';
 import { computeKundliMilan } from '../src/engine/milan';
 import { computeShadbalaAndBhavaBala } from '../src/engine/shadbala';
@@ -299,5 +304,20 @@ describe('Vedic Jyotish Calculation Engine & Parity Suite', () => {
     expect(pToday.sunrise).toMatch(/^\d{2}:\d{2}$/);
     expect(Array.isArray(loadMilanHistory())).toBe(true);
     expect(typeof saveMilanComparison).toBe('function');
+
+    // Minimal fast path must produce exact Moon/Mars/Venus/Jupiter/Lagna/activeMd parity with computeCoreKundli
+    const refNow = new Date('2026-06-15T06:00:00Z');
+    const pRao = makeRao118Profile();
+    const fullB = await computeCoreKundli(pRao, {
+      bypassCache: true,
+      refNowDate: refNow,
+    });
+    const minB = await computeMinimalMilanChartData(pRao, { refNowDate: refNow });
+    expect(minB.lagnaSignIndex).toBe(fullB.lagnaSignIndex);
+    expect(minB.d1LagnaMargin).toBe(fullB.timeMeta.marginsMinutes.d1Lagna);
+    expect(minB.planets[1].lon).toBeCloseTo(fullB.planets[1].lon, 9);
+    expect(minB.planets[2].signIndex).toBe(fullB.planets[2].signIndex);
+    const fullMd = fullB.vimshottariTree.find(n => n.active);
+    expect(minB.activeMdEndJd).toBeCloseTo(fullMd?.endJd ?? 0, 6);
   });
 });

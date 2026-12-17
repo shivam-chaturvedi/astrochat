@@ -18,39 +18,47 @@ import {
   GocharaReport,
   KundliProfile,
   MilanComparisonResult,
+  MilanHistoryEntry,
+  MilanMatchSettings,
   MilanPersonInput,
   NotificationSettings,
   VargaMethod,
 } from '../types/astro';
 import { CONFIDENCE_TO_MINUTES } from '../data/astroConstants';
 import {
+  ENGINE_VERSION,
   EngineRuntimeInfo,
   ensureNativeEngineInitialized,
   getEngineRuntimeMeta,
 } from '../services/nativeEngine';
 import {
+  deleteMilanHistoryItem,
   ensureCleanStorageInit,
   exportAllUserDataJson,
   loadActiveProfileId,
   loadCalcSettings,
+  loadMilanHistory,
   loadNotificationSettings,
   loadPersistedProfiles,
   purgeAllUserData,
   saveActiveProfileId,
   saveCalcSettings,
+  saveMilanComparison,
   saveNotificationSettings,
   savePersistedProfiles,
 } from '../services/profileStorage';
 import {
   computeBundleVarshaphal,
   computeCoreKundli,
+  computeMinimalMilanChartData,
   computeTodayPanchanga,
   ensureAnalysisSubTabComputed,
   getOrComputeVarga,
 } from '../engine/kundliEngine';
 import { computeGocharaReport } from '../engine/gochara';
-import { computeKundliMilan } from '../engine/milan';
+import { computeKundliMilan, DEFAULT_MILAN_SETTINGS } from '../engine/milan';
 import {
+  buildProfileInputHash,
   computeInitials,
   parseCoordsString,
   parseStrictBirthDate,
@@ -86,7 +94,7 @@ const DEFAULT_NOTIFICATIONS: NotificationSettings = {
   quietHours: '22:00 – 07:00',
 };
 
-const EMPTY_MILAN_PERSON = (): MilanPersonInput => ({
+const EMPTY_MILAN_PERSON = (role: 'groom' | 'bride' = 'groom'): MilanPersonInput => ({
   mode: 'enter',
   savedProfileId: null,
   name: '',
@@ -98,6 +106,9 @@ const EMPTY_MILAN_PERSON = (): MilanPersonInput => ({
   coords: '',
   timezone: '',
   birthTimeConfidence: 'exact',
+  manualUtcOffsetMinutes: null,
+  dstFold: 0,
+  role,
 });
 
 interface AppStateContextValue {
@@ -128,9 +139,19 @@ interface AppStateContextValue {
   clearSelectedPlace: () => void;
   milanPerson1: MilanPersonInput;
   milanPerson2: MilanPersonInput;
+  milanSettings: MilanMatchSettings;
+  updateMilanSettings: (patch: Partial<MilanMatchSettings>) => void;
   updateMilanPerson: (num: 1 | 2, patch: Partial<MilanPersonInput>) => void;
   selectMilanSavedProfile: (num: 1 | 2, p: KundliProfile) => void;
+  swapMilanRoles: () => void;
   milanResult: MilanComparisonResult | null;
+  milanHistory: MilanHistoryEntry[];
+  deleteMilanHistoryEntry: (idOrKey: string) => void;
+  selectMilanHistoryEntry: (entry: MilanHistoryEntry) => void;
+  lastMilanPerf: {
+    totalMs: number;
+    mode: 'cached-pair' | 'saved-bundles' | 'uncached-manual';
+  } | null;
   isComparingMilan: boolean;
   compareMilan: () => Promise<MilanComparisonResult>;
   notificationSettings: NotificationSettings;
@@ -170,10 +191,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [locationTarget, setSelectedLocationTarget] =
     useState<LocationTarget>('profileForm');
 
-  const [milanPerson1, setMilanPerson1] = useState<MilanPersonInput>(EMPTY_MILAN_PERSON);
-  const [milanPerson2, setMilanPerson2] = useState<MilanPersonInput>(EMPTY_MILAN_PERSON);
+  const [milanPerson1, setMilanPerson1] = useState<MilanPersonInput>(() =>
+    EMPTY_MILAN_PERSON('groom'),
+  );
+  const [milanPerson2, setMilanPerson2] = useState<MilanPersonInput>(() =>
+    EMPTY_MILAN_PERSON('bride'),
+  );
+  const [milanSettings, setMilanSettings] = useState<MilanMatchSettings>(
+    DEFAULT_MILAN_SETTINGS,
+  );
   const [milanResult, setMilanResult] =
     useState<MilanComparisonResult | null>(null);
+  const [milanHistory, setMilanHistory] = useState<MilanHistoryEntry[]>([]);
+  const [lastMilanPerf, setLastMilanPerf] = useState<{
+    totalMs: number;
+    mode: 'cached-pair' | 'saved-bundles' | 'uncached-manual';
+  } | null>(null);
   const [isComparingMilan, setIsComparingMilan] = useState(false);
 
   const [notificationSettings, setNotificationSettings] =
@@ -198,6 +231,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         const storedActiveId = loadActiveProfileId();
         const storedSettings = loadCalcSettings();
         const storedNotifs = loadNotificationSettings(DEFAULT_NOTIFICATIONS);
+        const storedMilanHistory = loadMilanHistory();
 
         if (cancelled) return;
         setEngineMeta(info);
@@ -205,6 +239,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setProfiles(storedProfiles);
         setCalcSettings(storedSettings);
         setNotificationSettings(storedNotifs);
+        setMilanHistory(storedMilanHistory);
 
         const validActive =
           storedActiveId && storedProfiles.some(p => p.id === storedActiveId)
@@ -562,8 +597,39 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const updateMilanSettings = useCallback(
+    (patch: Partial<MilanMatchSettings>) => {
+      setMilanSettings(prev => ({ ...prev, ...patch }));
+    },
+    [],
+  );
+
+  const swapMilanRoles = useCallback(() => {
+    setMilanPerson1(prev => ({
+      ...prev,
+      role: prev.role === 'bride' ? 'groom' : 'bride',
+    }));
+    setMilanPerson2(prev => ({
+      ...prev,
+      role: prev.role === 'groom' ? 'bride' : 'groom',
+    }));
+  }, []);
+
+  const deleteMilanHistoryEntry = useCallback((idOrKey: string) => {
+    const next = deleteMilanHistoryItem(idOrKey);
+    setMilanHistory(next);
+  }, []);
+
+  const selectMilanHistoryEntry = useCallback((entry: MilanHistoryEntry) => {
+    setMilanResult(entry.result);
+  }, []);
+
   const selectMilanSavedProfile = useCallback(
     (num: 1 | 2, p: KundliProfile) => {
+      const currentRole =
+        num === 1
+          ? milanPerson1.role ?? 'groom'
+          : milanPerson2.role ?? 'bride';
       const next: MilanPersonInput = {
         mode: 'saved',
         savedProfileId: p.id,
@@ -578,27 +644,31 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         longitude: p.longitude,
         timezone: p.timezone,
         birthTimeConfidence: p.birthTimeConfidence,
+        manualUtcOffsetMinutes: p.manualUtcOffsetMinutes ?? null,
+        dstFold: p.dstFold ?? 0,
+        role: currentRole,
       };
       if (num === 1) setMilanPerson1(next);
       else setMilanPerson2(next);
     },
-    [],
+    [milanPerson1.role, milanPerson2.role],
   );
 
   const compareMilan = useCallback(async (): Promise<MilanComparisonResult> => {
+    const startedMs = Date.now();
     setIsComparingMilan(true);
     try {
-      const resolvePersonBundle = async (
+      const resolvePersonInput = (
         input: MilanPersonInput,
         fallbackId: string,
-      ) => {
+      ): { profile: KundliProfile; cachedBundle: ComputedKundliBundle | null } => {
         if (input.mode === 'saved' && input.savedProfileId) {
           const saved = profiles.find(p => p.id === input.savedProfileId);
           if (saved) {
-            const b =
-              bundlesByProfile[saved.id] ??
-              (await computeCoreKundli({ ...saved, settings: calcSettings }));
-            return { name: saved.name, conf: saved.birthTimeConfidence, bundle: b };
+            return {
+              profile: { ...saved, settings: calcSettings },
+              cachedBundle: bundlesByProfile[saved.id] ?? null,
+            };
           }
         }
         const dateRes = parseStrictBirthDate(input.dateOfBirth);
@@ -637,6 +707,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           birthTimeUncertaintyMinutes: resolveUncertaintyMinutes(
             input.birthTimeConfidence,
           ),
+          manualUtcOffsetMinutes: input.manualUtcOffsetMinutes ?? null,
+          dstFold: input.dstFold ?? 0,
           settings: calcSettings,
           moonSignIndex: 0,
           moonSign: '',
@@ -648,37 +720,92 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           sunNakshatra: '',
           dashaSummary: '',
         };
-        const bundle = await computeCoreKundli(tempProfile, { bypassCache: true });
-        return {
-          name: tempProfile.name,
-          conf: tempProfile.birthTimeConfidence,
-          bundle,
-        };
+        return { profile: tempProfile, cachedBundle: null };
       };
 
-      const p1 = await resolvePersonBundle(milanPerson1, 'milan_tmp_1');
-      const p2 = await resolvePersonBundle(milanPerson2, 'milan_tmp_2');
-      const activeMd1 = p1.bundle.vimshottariTree.find(n => n.active);
-      const activeMd2 = p2.bundle.vimshottariTree.find(n => n.active);
+      const meta = getEngineRuntimeMeta();
+      const tzVer = meta.tzdataVersion || '2026f';
+      const p1Resolved = resolvePersonInput(milanPerson1, 'milan_tmp_1');
+      const p2Resolved = resolvePersonInput(milanPerson2, 'milan_tmp_2');
+      const role1 = milanPerson1.role ?? 'groom';
+      const role2 =
+        milanPerson2.role ?? (role1 === 'groom' ? 'bride' : 'groom');
+
+      const h1 = buildProfileInputHash(p1Resolved.profile, ENGINE_VERSION, tzVer);
+      const h2 = buildProfileInputHash(p2Resolved.profile, ENGINE_VERSION, tzVer);
+      const pairCacheKey = [
+        'v1',
+        calcSettings.ayanamsa,
+        calcSettings.nodeMode,
+        `${role1}:${h1}`,
+        `${role2}:${h2}`,
+        JSON.stringify(milanSettings),
+        ENGINE_VERSION,
+        tzVer,
+      ].join('|');
+
+      const cachedPair = milanHistory.find(e => e.cacheKey === pairCacheKey);
+      if (cachedPair) {
+        const elapsed = Date.now() - startedMs;
+        setLastMilanPerf({ totalMs: elapsed, mode: 'cached-pair' });
+        console.log(
+          `[MilanPerf] mode=cached-pair total_ms=${elapsed} key=${pairCacheKey.slice(0, 32)}`,
+        );
+        setMilanResult(cachedPair.result);
+        return cachedPair.result;
+      }
+
+      // Note: Native engine serializes via g_engine_mutex so calls run sequentially
+      const d1 = await computeMinimalMilanChartData(p1Resolved.profile, {
+        cachedBundle: p1Resolved.cachedBundle,
+      });
+      const d2 = await computeMinimalMilanChartData(p2Resolved.profile, {
+        cachedBundle: p2Resolved.cachedBundle,
+      });
 
       const res = computeKundliMilan({
-        person1Name: p1.name,
-        person1Planets: p1.bundle.planets,
-        person1LagnaSignIdx: p1.bundle.lagnaSignIndex,
-        person1Confidence: p1.conf,
-        person1ActiveMdEndJd: activeMd1?.endJd ?? 0,
-        person2Name: p2.name,
-        person2Planets: p2.bundle.planets,
-        person2LagnaSignIdx: p2.bundle.lagnaSignIndex,
-        person2Confidence: p2.conf,
-        person2ActiveMdEndJd: activeMd2?.endJd ?? 0,
+        person1Name: p1Resolved.profile.name,
+        person1Planets: d1.planets,
+        person1LagnaSignIdx: d1.lagnaSignIndex,
+        person1Role: role1,
+        person1Confidence: p1Resolved.profile.birthTimeConfidence,
+        person1UncertaintyMinutes: p1Resolved.profile.birthTimeUncertaintyMinutes,
+        person1D1LagnaMargin: d1.d1LagnaMargin,
+        person1ActiveMdEndJd: d1.activeMdEndJd,
+        person2Name: p2Resolved.profile.name,
+        person2Planets: d2.planets,
+        person2LagnaSignIdx: d2.lagnaSignIndex,
+        person2Role: role2,
+        person2Confidence: p2Resolved.profile.birthTimeConfidence,
+        person2UncertaintyMinutes: p2Resolved.profile.birthTimeUncertaintyMinutes,
+        person2D1LagnaMargin: d2.d1LagnaMargin,
+        person2ActiveMdEndJd: d2.activeMdEndJd,
+        ayanamsa: d1.ayanamsa,
+        nodeMode: d1.nodeMode,
+        engineVersion: d1.engineVersion,
+        tzdataVersion: d1.tzdataVersion,
+        ephemModeUsed: d1.ephemModeUsed,
+        settings: milanSettings,
       });
+
+      const updatedHistory = saveMilanComparison(pairCacheKey, res);
+      setMilanHistory(updatedHistory);
       setMilanResult(res);
+
+      const elapsed = Date.now() - startedMs;
+      const mode =
+        d1.fromBundleCache && d2.fromBundleCache
+          ? 'saved-bundles'
+          : 'uncached-manual';
+      setLastMilanPerf({ totalMs: elapsed, mode });
+      console.log(
+        `[MilanPerf] mode=${mode} total_ms=${elapsed} cached1=${d1.fromBundleCache} cached2=${d2.fromBundleCache}`,
+      );
       return res;
     } finally {
       setIsComparingMilan(false);
     }
-  }, [milanPerson1, milanPerson2, profiles, bundlesByProfile, calcSettings]);
+  }, [milanPerson1, milanPerson2, milanSettings, milanHistory, profiles, bundlesByProfile, calcSettings]);
 
   const toggleNotificationSetting = useCallback(
     (key: Exclude<keyof NotificationSettings, 'quietHours'>) => {
@@ -702,8 +829,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setBundlesByProfile({});
     setTodayPanchanga(null);
     setMilanResult(null);
-    setMilanPerson1(EMPTY_MILAN_PERSON());
-    setMilanPerson2(EMPTY_MILAN_PERSON());
+    setMilanHistory([]);
+    setLastMilanPerf(null);
+    setMilanPerson1(EMPTY_MILAN_PERSON('groom'));
+    setMilanPerson2(EMPTY_MILAN_PERSON('bride'));
     showToast('All saved profiles, charts, and chat logs purged');
   }, [showToast]);
 
@@ -735,9 +864,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     clearSelectedPlace,
     milanPerson1,
     milanPerson2,
+    milanSettings,
+    updateMilanSettings,
     updateMilanPerson,
     selectMilanSavedProfile,
+    swapMilanRoles,
     milanResult,
+    milanHistory,
+    deleteMilanHistoryEntry,
+    selectMilanHistoryEntry,
+    lastMilanPerf,
     isComparingMilan,
     compareMilan,
     notificationSettings,
