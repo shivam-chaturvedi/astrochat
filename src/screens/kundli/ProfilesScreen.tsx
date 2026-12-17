@@ -15,7 +15,7 @@ import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { EmptyState } from '../../components/EmptyState';
 import { GlassCard } from '../../components/GlassCard';
 import { IconButton } from '../../components/IconButton';
-import { IconBox, ListRow } from '../../components/ListRow';
+import { ListRow } from '../../components/ListRow';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { TagBadge } from '../../components/TagBadge';
 import { ZodiacGlyph } from '../../components/ZodiacGlyph';
@@ -101,7 +101,6 @@ export function ProfilesScreen({ navigation }: Props) {
     setActiveProfileId,
     clearSelectedPlace,
     deleteProfile,
-    isOffline,
   } = useAppState();
 
   const [menuProfile, setMenuProfile] = useState<KundliProfile | null>(null);
@@ -142,16 +141,6 @@ export function ProfilesScreen({ navigation }: Props) {
 
   const listHeader = (
     <View>
-      {isOffline ? (
-        <GlassCard>
-          <ListRow
-            lead={<IconBox name="wifi-off" />}
-            title="You are offline"
-            sub="Saved charts and calculations still work. New place search needs a connection."
-            last
-          />
-        </GlassCard>
-      ) : null}
       <View style={[styles.hero, { borderBottomColor: colors.line }]}>
         <View style={styles.heroWheel} pointerEvents="none">
           <ZodiacWheel size={270} opacity={0.7} />
@@ -187,7 +176,7 @@ export function ProfilesScreen({ navigation }: Props) {
           <EmptyState
             visual={<ZodiacWheel size={220} />}
             title="Create your first Kundli"
-            description="Add birth details once. Your charts, Dashas and horoscope stay saved on this phone."
+            description="Add birth details once. Your charts, Dashas, and Panchang stay saved on this phone."
             action={
               <ActionButton
                 title="Create Kundli"

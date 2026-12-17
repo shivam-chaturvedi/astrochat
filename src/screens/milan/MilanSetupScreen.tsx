@@ -58,7 +58,8 @@ export function MilanSetupScreen({ navigation }: Props) {
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const filteredPlaces = useMemo<BirthPlace[]>(() => {
-    const q = locQuery.trim() || 'New Delhi';
+    const q = locQuery.trim();
+    if (q.length < 2) return [];
     return searchPlaces(q, 'IN', 35).map(h => {
       const regionParts = [
         h.district !== h.name ? h.district : '',
@@ -195,7 +196,7 @@ export function MilanSetupScreen({ navigation }: Props) {
                   icon="calendar"
                   onPress={() =>
                     openDatePicker(
-                      data.dateOfBirth || '14 Aug 1996',
+                      data.dateOfBirth,
                       d => {
                         setValidationError(null);
                         updateMilanPerson(personNum, { dateOfBirth: d });
@@ -212,7 +213,7 @@ export function MilanSetupScreen({ navigation }: Props) {
                   icon="clock"
                   onPress={() =>
                     openTimePicker(
-                      data.timeOfBirth || '06:42',
+                      data.timeOfBirth,
                       t => {
                         setValidationError(null);
                         updateMilanPerson(personNum, { timeOfBirth: t });

@@ -35,7 +35,8 @@ export function LocationSearchScreen({ navigation, route }: Props) {
 
   const results = useMemo<BirthPlace[]>(() => {
     const q = query.trim();
-    const hits = searchPlaces(q || 'New Delhi', 'IN', 45);
+    if (q.length < 2) return [];
+    const hits = searchPlaces(q, 'IN', 45);
     return hits.map(h => {
       const regionParts = [
         h.district !== h.name ? h.district : '',
@@ -179,6 +180,12 @@ export function LocationSearchScreen({ navigation, route }: Props) {
               onPress={handleApplyManual}
             />
           </GlassCard>
+        ) : query.trim().length < 2 ? (
+          <EmptyState
+            icon="search"
+            title="Search offline GeoNames atlas"
+            description="Type at least 2 characters of a city, town, tehsil, or village name, or tap 'Enter coordinates' above."
+          />
         ) : results.length === 0 ? (
           <EmptyState
             icon="map-pin"

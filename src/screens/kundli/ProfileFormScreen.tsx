@@ -26,8 +26,10 @@ import { SPACING, TYPOGRAPHY } from '../../theme/tokens';
 import { BirthTimeConfidence } from '../../types/astro';
 import { KundliStackParamList } from '../../types/navigation';
 import {
-  parseBirthDateString,
-  parseCoordsString,
+  formatCoordsDisplay,
+  parseStrictBirthDate,
+  parseStrictBirthTime,
+  parseStrictCoords,
 } from '../../utils/timeNormalization';
 
 type Props = NativeStackScreenProps<KundliStackParamList, 'ProfileForm'>;
@@ -108,9 +110,10 @@ export function ProfileFormScreen({ navigation, route }: Props) {
 
   const showPre1950IndiaHint = useMemo(() => {
     if (!dateOfBirth) return false;
-    const parsed = parseBirthDateString(dateOfBirth);
+    const parsed = parseStrictBirthDate(dateOfBirth);
     return (
-      parsed.year < 1950 &&
+      parsed.ok &&
+      parsed.value.year < 1950 &&
       (countryCode === 'IN' || timezone === 'Asia/Kolkata')
     );
   }, [dateOfBirth, countryCode, timezone]);
@@ -121,19 +124,28 @@ export function ProfileFormScreen({ navigation, route }: Props) {
       showToast('Enter a full name');
       return;
     }
-    if (!dateOfBirth.trim()) {
-      setErrorText('Please select a date of birth.');
-      showToast('Select date of birth');
+    const parsedDate = parseStrictBirthDate(dateOfBirth);
+    if (!parsedDate.ok) {
+      setErrorText(parsedDate.error);
+      showToast(parsedDate.error);
       return;
     }
-    if (!timeOfBirth.trim()) {
-      setErrorText('Please select a time of birth.');
-      showToast('Select time of birth');
+    const parsedTime = parseStrictBirthTime(timeOfBirth);
+    if (!parsedTime.ok) {
+      setErrorText(parsedTime.error);
+      showToast(parsedTime.error);
       return;
     }
     if (!cityOnly.trim()) {
       setErrorText('Please select a birthplace.');
       showToast('Select birthplace');
+      return;
+    }
+
+    const parsedCoords = parseStrictCoords(coords, latitude, longitude);
+    if (!parsedCoords.ok) {
+      setErrorText(parsedCoords.error);
+      showToast(parsedCoords.error);
       return;
     }
 
@@ -154,7 +166,7 @@ export function ProfileFormScreen({ navigation, route }: Props) {
     setErrorText(null);
     setIsSaving(true);
     try {
-      const parsedCoords = parseCoordsString(coords || '28.6139° N, 77.2090° E');
+      const { latitude: resolvedLat, longitude: resolvedLon } = parsedCoords.value;
       const payload = {
         name,
         dateOfBirth,
@@ -162,10 +174,10 @@ export function ProfileFormScreen({ navigation, route }: Props) {
         birthplace: cityOnly,
         region: regionOnly,
         countryCode: countryCode || (timezone === 'Asia/Kolkata' ? 'IN' : ''),
-        coords: coords || '28.6139° N, 77.2090° E',
-        latitude: latitude ?? parsedCoords.latitude,
-        longitude: longitude ?? parsedCoords.longitude,
-        timezone: timezone || 'Asia/Kolkata',
+        coords: coords.trim() || formatCoordsDisplay(resolvedLat, resolvedLon),
+        latitude: resolvedLat,
+        longitude: resolvedLon,
+        timezone: timezone || 'UTC',
         birthTimeConfidence: confidence,
         manualUtcOffsetMinutes,
         dstFold,
@@ -226,7 +238,7 @@ export function ProfileFormScreen({ navigation, route }: Props) {
                 placeholder="Select date"
                 icon="calendar"
                 onPress={() =>
-                  openDatePicker(dateOfBirth || '14 Aug 1996', val => {
+                  openDatePicker(dateOfBirth, val => {
                     setDateOfBirth(val);
                     if (errorText) setErrorText(null);
                   })
@@ -240,7 +252,7 @@ export function ProfileFormScreen({ navigation, route }: Props) {
                 placeholder="HH : MM"
                 icon="clock"
                 onPress={() =>
-                  openTimePicker(timeOfBirth || '06:42', val => {
+                  openTimePicker(timeOfBirth, val => {
                     setTimeOfBirth(val);
                     if (errorText) setErrorText(null);
                   })

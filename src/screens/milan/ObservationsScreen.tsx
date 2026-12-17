@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppBar } from '../../components/AppBar';
+import { EmptyState } from '../../components/EmptyState';
 import { GlassCard } from '../../components/GlassCard';
 import { IconBox, ListRow, SectionLabel } from '../../components/ListRow';
 import { ScreenBackground } from '../../components/ScreenBackground';
@@ -18,10 +19,21 @@ export function ObservationsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { milanResult } = useAppState();
 
-  const strengths = milanResult?.strengths ?? [
-    { title: 'Easy friendship', sub: 'Moon sign lords are well disposed.' },
-  ];
-  const attentions = milanResult?.attentions ?? [];
+  if (!milanResult) {
+    return (
+      <ScreenBackground>
+        <AppBar title="Observations" onBack={() => navigation.goBack()} />
+        <EmptyState
+          icon="heart-handshake"
+          title="No comparison computed"
+          description="Run a Kundli Milan comparison first to inspect rule-based strengths and attention areas."
+        />
+      </ScreenBackground>
+    );
+  }
+
+  const strengths = milanResult.strengths;
+  const attentions = milanResult.attentions;
 
   return (
     <ScreenBackground>
@@ -35,18 +47,22 @@ export function ObservationsScreen({ navigation }: Props) {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <SectionLabel title="Strengths" />
-        <GlassCard>
-          {strengths.map((s, idx) => (
-            <ListRow
-              key={s.title}
-              lead={<IconBox name="check" />}
-              title={s.title}
-              sub={s.sub}
-              last={idx === strengths.length - 1}
-            />
-          ))}
-        </GlassCard>
+        {strengths.length > 0 ? (
+          <>
+            <SectionLabel title="Strengths" />
+            <GlassCard>
+              {strengths.map((s, idx) => (
+                <ListRow
+                  key={s.title}
+                  lead={<IconBox name="check" />}
+                  title={s.title}
+                  sub={s.sub}
+                  last={idx === strengths.length - 1}
+                />
+              ))}
+            </GlassCard>
+          </>
+        ) : null}
 
         {attentions.length > 0 ? (
           <>

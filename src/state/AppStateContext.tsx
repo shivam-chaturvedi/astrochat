@@ -53,6 +53,9 @@ import { computeKundliMilan } from '../engine/milan';
 import {
   computeInitials,
   parseCoordsString,
+  parseStrictBirthDate,
+  parseStrictBirthTime,
+  parseStrictCoords,
   resolveUncertaintyMinutes,
 } from '../utils/timeNormalization';
 
@@ -134,8 +137,6 @@ interface AppStateContextValue {
   toggleNotificationSetting: (
     key: Exclude<keyof NotificationSettings, 'quietHours'>,
   ) => void;
-  isOffline: boolean;
-  setIsOffline: (v: boolean) => void;
   exportUserData: () => string;
   deleteAllUserData: () => void;
   toastMessage: string | null;
@@ -177,7 +178,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const [notificationSettings, setNotificationSettings] =
     useState<NotificationSettings>(DEFAULT_NOTIFICATIONS);
-  const [isOffline, setIsOffline] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -601,20 +601,38 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             return { name: saved.name, conf: saved.birthTimeConfidence, bundle: b };
           }
         }
-        const coords = parseCoordsString(input.coords);
+        const dateRes = parseStrictBirthDate(input.dateOfBirth);
+        if (!dateRes.ok) {
+          throw new Error(`${input.name || fallbackId}: ${dateRes.error}`);
+        }
+        const timeRes = parseStrictBirthTime(input.timeOfBirth);
+        if (!timeRes.ok) {
+          throw new Error(`${input.name || fallbackId}: ${timeRes.error}`);
+        }
+        const coordsRes = parseStrictCoords(
+          input.coords,
+          input.latitude,
+          input.longitude,
+        );
+        if (!coordsRes.ok) {
+          throw new Error(`${input.name || fallbackId}: ${coordsRes.error}`);
+        }
+        if (!input.birthplace.trim()) {
+          throw new Error(`${input.name || fallbackId}: Birthplace is required.`);
+        }
         const tempProfile: KundliProfile = {
           id: fallbackId,
-          initials: computeInitials(input.name || 'Person'),
-          name: input.name || 'Person',
-          dateOfBirth: input.dateOfBirth,
-          timeOfBirth: input.timeOfBirth,
-          birthplace: input.birthplace || 'New Delhi',
-          region: input.region || 'India',
-          countryCode: input.countryCode ?? 'IN',
+          initials: computeInitials(input.name || 'Partner'),
+          name: input.name.trim() || 'Partner',
+          dateOfBirth: input.dateOfBirth.trim(),
+          timeOfBirth: input.timeOfBirth.trim(),
+          birthplace: input.birthplace.trim(),
+          region: input.region.trim(),
+          countryCode: input.countryCode ?? '',
           coords: input.coords,
-          latitude: input.latitude ?? coords.latitude,
-          longitude: input.longitude ?? coords.longitude,
-          timezone: input.timezone || 'Asia/Kolkata',
+          latitude: coordsRes.value.latitude,
+          longitude: coordsRes.value.longitude,
+          timezone: input.timezone || 'UTC',
           birthTimeConfidence: input.birthTimeConfidence ?? 'exact',
           birthTimeUncertaintyMinutes: resolveUncertaintyMinutes(
             input.birthTimeConfidence,
@@ -724,8 +742,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     compareMilan,
     notificationSettings,
     toggleNotificationSetting,
-    isOffline,
-    setIsOffline,
     exportUserData,
     deleteAllUserData,
     toastMessage,

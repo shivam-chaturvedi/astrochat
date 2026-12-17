@@ -21,7 +21,7 @@ type Props = NativeStackScreenProps<HoroscopeStackParamList, 'Notifications'>;
 
 export function NotificationsScreen({ navigation }: Props) {
   const tabNav = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
-  const { activeProfile, activeBundle, activeGochara, todayPanchanga } = useAppState();
+  const { activeProfile, activeBundle, activeGochara } = useAppState();
 
   const dashaNext = activeBundle?.upcomingDashaTransitions.slice(0, 2) ?? [];
   const transitNext = activeGochara?.upcomingIngresses.slice(0, 2) ?? [];
@@ -52,46 +52,39 @@ export function NotificationsScreen({ navigation }: Props) {
           contentContainerStyle={styles.body}
           showsVerticalScrollIndicator={false}
         >
-          <SectionLabel title="Today" />
-          <GlassCard>
-            <ListRow
-              lead={<IconBox name="sun" />}
-              title={`${activeProfile.name}'s daily horoscope is ready`}
-              sub={
-                todayPanchanga
-                  ? `${todayPanchanga.vara} · ${todayPanchanga.tithi.name}`
-                  : 'Computed offline on-device'
-              }
-              onPress={() => navigation.navigate('HoroscopeHome')}
-              last
-            />
-          </GlassCard>
-
           <SectionLabel title="Upcoming Calculated Shifts" />
-          <GlassCard>
-            {dashaNext.map((d, idx) => (
-              <ListRow
-                key={d.id}
-                lead={<IconBox name="clock" />}
-                title={d.title}
-                sub={`${d.dateLabel} · ${d.subtitle}`}
-                end={<TagBadge label={`in ${d.daysUntil}d`} />}
-                onPress={() => tabNav.navigate('KundliTab')}
-                last={transitNext.length === 0 && idx === dashaNext.length - 1}
-              />
-            ))}
-            {transitNext.map((t, idx) => (
-              <ListRow
-                key={t.id}
-                lead={<IconBox name="orbit" />}
-                title={t.title}
-                sub={`${t.dateLabel} · ${t.subtitle}`}
-                end={<TagBadge label={`in ${t.daysUntil}d`} />}
-                onPress={() => navigation.navigate('HoroscopeHome')}
-                last={idx === transitNext.length - 1}
-              />
-            ))}
-          </GlassCard>
+          {dashaNext.length === 0 && transitNext.length === 0 ? (
+            <EmptyState
+              icon="clock"
+              title="No imminent shifts calculated"
+              description="Upcoming Dasha transitions and planetary ingresses will appear here when calculated for this profile."
+            />
+          ) : (
+            <GlassCard>
+              {dashaNext.map((d, idx) => (
+                <ListRow
+                  key={d.id}
+                  lead={<IconBox name="clock" />}
+                  title={d.title}
+                  sub={`${d.dateLabel} · ${d.subtitle}`}
+                  end={<TagBadge label={`in ${d.daysUntil}d`} />}
+                  onPress={() => tabNav.navigate('KundliTab')}
+                  last={transitNext.length === 0 && idx === dashaNext.length - 1}
+                />
+              ))}
+              {transitNext.map((t, idx) => (
+                <ListRow
+                  key={t.id}
+                  lead={<IconBox name="orbit" />}
+                  title={t.title}
+                  sub={`${t.dateLabel} · ${t.subtitle}`}
+                  end={<TagBadge label={`in ${t.daysUntil}d`} />}
+                  onPress={() => tabNav.navigate('KundliTab')}
+                  last={idx === transitNext.length - 1}
+                />
+              ))}
+            </GlassCard>
+          )}
         </ScrollView>
       )}
     </ScreenBackground>

@@ -10,7 +10,7 @@ import { GlassCard } from '../../components/GlassCard';
 import { ListRow, SectionLabel } from '../../components/ListRow';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { SegmentedControl } from '../../components/SegmentedControl';
-import { ToggleSwitch } from '../../components/ToggleSwitch';
+import { TagBadge } from '../../components/TagBadge';
 import { useAppState } from '../../state/AppStateContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { ThemePreference } from '../../theme/tokens';
@@ -29,14 +29,11 @@ export function PreferencesScreen({ navigation }: Props) {
     engineMeta,
     calcSettings,
     updateCalcSettings,
-    notificationSettings,
-    toggleNotificationSetting,
     exportUserData,
     deleteAllUserData,
     showToast,
   } = useAppState();
 
-  const [showQuietHours, setShowQuietHours] = useState(false);
   const [exportedPreview, setExportedPreview] = useState<string | null>(null);
   const [confirmPurge, setConfirmPurge] = useState(false);
 
@@ -80,49 +77,13 @@ export function PreferencesScreen({ navigation }: Props) {
         <SectionLabel title="Notifications" />
         <GlassCard>
           <ListRow
-            title="Daily horoscope"
-            sub="Every day at 07:30"
-            end={
-              <ToggleSwitch
-                value={notificationSettings.dailyHoroscope}
-                onValueChange={() => toggleNotificationSetting('dailyHoroscope')}
-                accessibilityLabel="Daily horoscope"
-              />
-            }
-          />
-          <ListRow
-            title="Dasha transitions"
-            sub="7 days before"
-            end={
-              <ToggleSwitch
-                value={notificationSettings.dashaTransitions}
-                onValueChange={() => toggleNotificationSetting('dashaTransitions')}
-                accessibilityLabel="Dasha transitions"
-              />
-            }
-          />
-          <ListRow
-            title="Planetary transits"
-            sub="Major ingresses"
-            end={
-              <ToggleSwitch
-                value={notificationSettings.planetaryTransits}
-                onValueChange={() => toggleNotificationSetting('planetaryTransits')}
-                accessibilityLabel="Planetary transits"
-              />
-            }
+            title="Scheduled Alerts Coming Soon"
+            sub="Local push/alarm scheduling is not connected in this release. Live Dasha shifts and transit ingresses are calculated inside the Notifications feed and Kundli screen."
+            end={<TagBadge label="Coming soon" />}
           />
           <ListRow
             title="Active profile"
             sub={activeProfile?.name ?? 'None selected'}
-          />
-          <ListRow
-            title="Quiet hours"
-            sub={notificationSettings.quietHours}
-            end={
-              <AppIcon name="chevron-right" size={14} color={colors.muted} />
-            }
-            onPress={() => setShowQuietHours(true)}
             last
           />
         </GlassCard>
@@ -160,23 +121,6 @@ export function PreferencesScreen({ navigation }: Props) {
           />
         </GlassCard>
       </ScrollView>
-
-      <BottomSheetModal
-        visible={showQuietHours}
-        onClose={() => setShowQuietHours(false)}
-      >
-        <Text style={[TYPOGRAPHY.rowTitle, styles.sheetTitle, { color: colors.text }]}>
-          Quiet hours
-        </Text>
-        <Text style={[TYPOGRAPHY.bodySm, styles.sheetDesc, { color: colors.muted }]}>
-          Notifications stay muted between 22:00 and 07:00 local time.
-        </Text>
-        <ActionButton
-          title="Done"
-          icon="check"
-          onPress={() => setShowQuietHours(false)}
-        />
-      </BottomSheetModal>
 
       <BottomSheetModal
         visible={exportedPreview !== null}

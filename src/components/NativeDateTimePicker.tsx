@@ -32,13 +32,15 @@ export function useNativeDateTimePicker() {
   const [iosState, setIosState] = useState<NativePickerState>({
     visible: false,
     mode: 'date',
-    value: new Date(1996, 7, 14, 6, 42),
+    value: new Date(),
     onConfirm: () => {},
   });
 
   const openDatePicker = useCallback(
     (initialDateStr: string, onConfirm: (formatted: string) => void) => {
-      const initial = parseDisplayDate(initialDateStr || '14 Aug 1996');
+      const initial = initialDateStr.trim()
+        ? parseDisplayDate(initialDateStr)
+        : new Date();
       if (Platform.OS === 'android') {
         DateTimePickerAndroid.open({
           value: initial,
@@ -66,7 +68,9 @@ export function useNativeDateTimePicker() {
 
   const openTimePicker = useCallback(
     (initialTimeStr: string, onConfirm: (formatted: string) => void) => {
-      const initial = parseDisplayTime(initialTimeStr || '06:42');
+      const initial = initialTimeStr.trim()
+        ? parseDisplayTime(initialTimeStr)
+        : new Date();
       if (Platform.OS === 'android') {
         DateTimePickerAndroid.open({
           value: initial,
