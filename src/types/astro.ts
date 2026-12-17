@@ -395,10 +395,23 @@ export interface ComputedKundliBundle {
   varshaphal?: VarshaphalReport;
 }
 
+export type MilanPartnerRole = 'bride' | 'groom';
+
+export interface MilanMatchSettings {
+  symmetricMode: boolean;
+  vashyaVariant: 'astroyogi' | 'saravali';
+  bhakootStrictD9: boolean;
+  nadiLenientPada: boolean;
+  includeHouse2InKuja: boolean;
+  streeDeerghaThreshold: 7 | 10 | 13;
+}
+
 export interface AshtakootaItem {
   id: string;
   name: string;
   score: number;
+  rawScore: number;
+  adjustedScore: number;
   max: number;
   person1Attr: string;
   person2Attr: string;
@@ -408,6 +421,32 @@ export interface AshtakootaItem {
   meaning: string;
   nextStep: string;
   exceptionApplied?: string;
+  contestedNote?: string;
+}
+
+export interface ManglikRefResult {
+  reference: 'Lagna' | 'Moon' | 'Venus';
+  signIndex: number;
+  sign: string;
+  marsHouse: number;
+  inDoshaHouse: boolean;
+  exempted: boolean;
+  exemptionsFired: string[];
+  active: boolean;
+  unreliableDueToUncertainty?: boolean;
+  statusText: string;
+}
+
+export interface MilanUncertaintyRange {
+  minRaw: number;
+  maxRaw: number;
+  nominalRaw: number;
+  minAdjusted: number;
+  maxAdjusted: number;
+  nominalAdjusted: number;
+  sensitiveKootas: string[];
+  person1States: number;
+  person2States: number;
 }
 
 export interface MilanPersonInput {
@@ -424,23 +463,40 @@ export interface MilanPersonInput {
   longitude?: number;
   timezone: string;
   birthTimeConfidence?: BirthTimeConfidence;
+  manualUtcOffsetMinutes?: number | null;
+  dstFold?: 0 | 1;
+  role?: MilanPartnerRole;
 }
 
 export interface MilanComparisonResult {
   id: string;
   person1Name: string;
   person2Name: string;
+  person1Role: MilanPartnerRole;
+  person2Role: MilanPartnerRole;
+  symmetricMode: boolean;
   person1Summary: string;
   person2Summary: string;
+  rawTotalScore: number;
+  adjustedTotalScore: number;
   totalScore: number;
   maxScore: number;
   verdictLabel: string;
   verdictTone: TagTone;
+  scoreRange?: MilanUncertaintyRange;
   ashtakoota: AshtakootaItem[];
   manglik: {
     subtitle: string;
     tagLabel: string;
     tagTone: TagTone;
+  };
+  manglikDetail: {
+    person1Refs: ManglikRefResult[];
+    person2Refs: ManglikRefResult[];
+    person1EffectiveActive: boolean;
+    person2EffectiveActive: boolean;
+    mutuallyCancelled: boolean;
+    cancellationReason?: string;
   };
   bhakootCheck: {
     subtitle: string;
@@ -454,6 +510,14 @@ export interface MilanComparisonResult {
   };
   dashaSandhiNote: string;
   timeUncertaintyNote?: string;
+  firedExceptions: string[];
+  ayanamsa: AyanamsaSystem;
+  nodeMode: NodeMode;
+  engineVersion: string;
+  tzdataVersion: string;
+  ephemModeUsed: string;
+  disclaimer: string;
+  bandConventionNote: string;
   strengths: Array<{ title: string; sub: string }>;
   attentions: Array<{
     title: string;
