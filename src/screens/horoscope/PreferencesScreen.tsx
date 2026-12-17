@@ -113,12 +113,8 @@ export function PreferencesScreen({ navigation }: Props) {
             }
           />
           <ListRow
-            title="Profiles to notify"
+            title="Active profile"
             sub={activeProfile?.name ?? 'None selected'}
-            end={
-              <AppIcon name="chevron-right" size={14} color={colors.muted} />
-            }
-            onPress={() => navigation.navigate('HoroPickProfile')}
           />
           <ListRow
             title="Quiet hours"

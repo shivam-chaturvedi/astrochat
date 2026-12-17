@@ -1,4 +1,3 @@
-export type HoroscopePeriod = 'Daily' | 'Weekly' | 'Monthly' | 'Yearly';
 export type TagTone = 'default' | 'good' | 'warn' | 'bad';
 
 export type KundliDetailTab =
@@ -518,31 +517,4 @@ export interface NotificationSettings {
   significantPeriods: boolean;
   otherChartEvents: boolean;
   quietHours: string;
-}
-
-export interface HoroscopeCategoryItem {
-  id: string;
-  icon: string;
-  title: string;
-  tagLabel: string;
-  tagTone: TagTone;
-  headline: string;
-  summary: string;
-  factors: Array<{ icon: string; label: string; value: string }>;
-}
-
-export interface HoroscopeBundle {
-  dateKey: string;
-  period: HoroscopePeriod;
-  moonSign: string;
-  moonSignIndex: number;
-  overallTagLabel: string;
-  overallTagTone: TagTone;
-  overviewHeadline: string;
-  overviewSummary: string;
-  luckyNumbers: string;
-  luckyColor: string;
-  categories: HoroscopeCategoryItem[];
-  panchangaToday: ComputedPanchanga;
-  gochara: GocharaReport;
 }

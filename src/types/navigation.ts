@@ -1,6 +1,5 @@
 import {
   AnalysisSubTab,
-  HoroscopePeriod,
   KundliDetailTab,
 } from './astro';
 
@@ -46,11 +45,6 @@ export type MilanStackParamList = {
 
 export type HoroscopeStackParamList = {
   HoroscopeHome: undefined;
-  HoroPickProfile: undefined;
-  HoroCategory: {
-    categoryId: string;
-    period: HoroscopePeriod;
-  };
   Notifications: undefined;
   Preferences: undefined;
 };

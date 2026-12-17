@@ -23,8 +23,6 @@ import {
   AiSetupScreen,
   AiUnsupportedScreen,
 } from '../screens/ai/AiFlows';
-import { HoroCategoryScreen } from '../screens/horoscope/HoroCategoryScreen';
-import { HoroPickProfileScreen } from '../screens/horoscope/HoroPickProfileScreen';
 import { HoroscopeScreen } from '../screens/horoscope/HoroscopeScreen';
 import { NotificationsScreen } from '../screens/horoscope/NotificationsScreen';
 import { PreferencesScreen } from '../screens/horoscope/PreferencesScreen';
@@ -101,14 +99,6 @@ function HoroscopeNavigator() {
   return (
     <HoroscopeStack.Navigator screenOptions={stackScreenOptions}>
       <HoroscopeStack.Screen name="HoroscopeHome" component={HoroscopeScreen} />
-      <HoroscopeStack.Screen
-        name="HoroPickProfile"
-        component={HoroPickProfileScreen}
-      />
-      <HoroscopeStack.Screen
-        name="HoroCategory"
-        component={HoroCategoryScreen}
-      />
       <HoroscopeStack.Screen
         name="Notifications"
         component={NotificationsScreen}

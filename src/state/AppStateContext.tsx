@@ -17,8 +17,6 @@ import {
   ComputedKundliBundle,
   ComputedPanchanga,
   GocharaReport,
-  HoroscopeBundle,
-  HoroscopePeriod,
   KundliProfile,
   MilanComparisonResult,
   MilanPersonInput,
@@ -55,7 +53,6 @@ import {
 } from '../engine/kundliEngine';
 import { computeGocharaReport } from '../engine/gochara';
 import { computeKundliMilan } from '../engine/milan';
-import { generateLiveHoroscopeBundle } from '../engine/horoscopeComposer';
 import {
   buildPiiStrippedAiContext,
   generateChartGroundedReply,
@@ -133,11 +130,6 @@ interface AppStateContextValue {
   setSelectedLocationTarget: (t: LocationTarget) => void;
   applyLocationSelection: (place: BirthPlace, target?: LocationTarget) => void;
   clearSelectedPlace: () => void;
-  horoscopePeriod: HoroscopePeriod;
-  setHoroscopePeriod: (p: HoroscopePeriod) => void;
-  horoscopeBundle: HoroscopeBundle | null;
-  isLoadingHoroscope: boolean;
-  refreshHoroscope: (bypassCache?: boolean) => Promise<void>;
   milanPerson1: MilanPersonInput;
   milanPerson2: MilanPersonInput;
   updateMilanPerson: (num: 1 | 2, patch: Partial<MilanPersonInput>) => void;
@@ -187,12 +179,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [selectedPlace, setSelectedPlace] = useState<BirthPlace | null>(null);
   const [locationTarget, setSelectedLocationTarget] =
     useState<LocationTarget>('profileForm');
-
-  const [horoscopePeriod, setHoroscopePeriod] =
-    useState<HoroscopePeriod>('Daily');
-  const [horoscopeBundle, setHoroscopeBundle] =
-    useState<HoroscopeBundle | null>(null);
-  const [isLoadingHoroscope, setIsLoadingHoroscope] = useState(false);
 
   const [milanPerson1, setMilanPerson1] = useState<MilanPersonInput>(EMPTY_MILAN_PERSON);
   const [milanPerson2, setMilanPerson2] = useState<MilanPersonInput>(EMPTY_MILAN_PERSON);
@@ -581,46 +567,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const clearSelectedPlace = useCallback(() => setSelectedPlace(null), []);
 
-  // Generate & cache live deterministic Horoscope when bundle inputHash / period updates
-  const activeBundleRef = useRef<ComputedKundliBundle | null>(null);
-  activeBundleRef.current = activeBundle;
-  const activeBundleHash = activeBundle?.inputHash ?? null;
-
-  const refreshHoroscope = useCallback(
-    async (bypassCache = false) => {
-      const prof = activeProfileObjRef.current;
-      const bundle = activeBundleRef.current;
-      if (!engineReady || !prof || !bundle) {
-        setHoroscopeBundle(null);
-    setTodayPanchanga(null);
-        return;
-      }
-      setIsLoadingHoroscope(true);
-      try {
-        const hb = await generateLiveHoroscopeBundle({
-          bundle,
-          period: horoscopePeriod,
-          latitude: prof.latitude,
-          longitude: prof.longitude,
-          timezone: prof.timezone,
-          locationLabel: prof.birthplace,
-          bypassCache,
-        });
-        setHoroscopeBundle(hb);
-      } catch {
-        setHoroscopeBundle(null);
-    setTodayPanchanga(null);
-      } finally {
-        setIsLoadingHoroscope(false);
-      }
-    },
-    [engineReady, horoscopePeriod],
-  );
-
-  useEffect(() => {
-    refreshHoroscope(false);
-  }, [refreshHoroscope, activeProfileKey, activeBundleHash]);
-
   const updateMilanPerson = useCallback(
     (num: 1 | 2, patch: Partial<MilanPersonInput>) => {
       if (num === 1) {
@@ -810,7 +756,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setActiveProfileIdState(null);
     setBundlesByProfile({});
     setChatByProfile({});
-    setHoroscopeBundle(null);
     setTodayPanchanga(null);
     setMilanResult(null);
     setMilanPerson1(EMPTY_MILAN_PERSON());
@@ -844,11 +789,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setSelectedLocationTarget,
     applyLocationSelection,
     clearSelectedPlace,
-    horoscopePeriod,
-    setHoroscopePeriod,
-    horoscopeBundle,
-    isLoadingHoroscope,
-    refreshHoroscope,
     milanPerson1,
     milanPerson2,
     updateMilanPerson,

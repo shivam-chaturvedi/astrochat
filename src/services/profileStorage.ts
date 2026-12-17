@@ -2,7 +2,6 @@ import {
   CalculationSettings,
   ChatMessage,
   ComputedKundliBundle,
-  HoroscopeBundle,
   KundliProfile,
   MilanComparisonResult,
   MilanHistoryEntry,
@@ -13,7 +12,6 @@ import { execUserStorageOp } from './nativeEngine';
 const NS_META = 'meta';
 const NS_CACHE = 'kundli_cache';
 const NS_CHAT = 'chat';
-const NS_HOROSCOPE = 'horoscope';
 const NS_MILAN = 'milan_history';
 
 export const MILAN_SCHEMA_VERSION = 1;
@@ -109,18 +107,6 @@ export function loadChatHistory(profileId: string): ChatMessage[] {
 
 export function saveChatHistory(profileId: string, messages: ChatMessage[]): void {
   execUserStorageOp('set', NS_CHAT, profileId, JSON.stringify(messages));
-}
-
-export function loadCachedHoroscope(cacheKey: string): HoroscopeBundle | null {
-  const raw = execUserStorageOp('get', NS_HOROSCOPE, cacheKey);
-  return safeParse<HoroscopeBundle | null>(raw, null);
-}
-
-export function saveCachedHoroscope(
-  cacheKey: string,
-  bundle: HoroscopeBundle,
-): void {
-  execUserStorageOp('set', NS_HOROSCOPE, cacheKey, JSON.stringify(bundle));
 }
 
 export function loadMilanHistory(): MilanHistoryEntry[] {
