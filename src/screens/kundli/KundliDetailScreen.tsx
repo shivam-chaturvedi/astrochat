@@ -90,7 +90,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
     getVargaChart,
     refreshVarshaphalYear,
     activeGochara,
-    horoscopeBundle,
+    todayPanchanga,
     calcSettings,
     updateCalcSettings,
     clearSelectedPlace,
@@ -872,8 +872,8 @@ export function KundliDetailScreen({ navigation, route }: Props) {
 
   const renderPanchangTab = () => {
     const pData =
-      panchangMode === 'today' && horoscopeBundle?.panchangaToday
-        ? horoscopeBundle.panchangaToday
+      panchangMode === 'today' && todayPanchanga
+        ? todayPanchanga
         : activeBundle?.birthPanchanga;
     if (!pData) return <SkeletonBox height={260} />;
     return (

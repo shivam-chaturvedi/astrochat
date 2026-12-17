@@ -3,9 +3,12 @@ import {
 } from '../data/astroConstants';
 import {
   AnalysisSubTab,
+  AyanamsaSystem,
   ComputedDivisionalChart,
   ComputedKundliBundle,
+  ComputedPanchanga,
   KundliProfile,
+  NodeMode,
   PlanetPosition,
   TimeSensitivityMeta,
   VargaMethod,
@@ -402,4 +405,86 @@ export function computeBundleVarshaphal(
   });
   saveCachedKundliBundle(bundle);
   return bundle;
+}
+
+export async function computeTodayPanchanga(params: {
+  latitude: number;
+  longitude: number;
+  timezone: string;
+  locationLabel: string;
+  ayanamsa: AyanamsaSystem;
+  nodeMode: NodeMode;
+  nowDate?: Date;
+}): Promise<ComputedPanchanga> {
+  const now = params.nowDate ?? new Date();
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth() + 1;
+  const d = now.getUTCDate();
+  const hh = now.getUTCHours();
+  const mm = now.getUTCMinutes();
+  const ss = now.getUTCSeconds();
+
+  // First resolve the live local IANA offset for today at location via C++ tzdb
+  const tzProbe = await computeBirthBatch({
+    year: y,
+    month: m,
+    day: d,
+    hour: hh,
+    minute: mm,
+    second: ss,
+    ianaTimezone: params.timezone || 'Asia/Kolkata',
+    hasManualOffset: false,
+    manualOffsetMinutes: 0,
+    dstFold: 0,
+    latitude: params.latitude,
+    longitude: params.longitude,
+    altitudeMeters: 0,
+    ayanamsa: params.ayanamsa,
+    nodeMode: params.nodeMode,
+    houseSystem: 80,
+    sunriseFlags: 768,
+    ephemModeReq: 1,
+    includeSensitivityScan: false,
+  });
+  const liveOffsetMin = Math.round(tzProbe[4]);
+
+  // Re-evaluate exact UTC instant so device timezone never distorts astronomical JD
+  const arr = await computeBirthBatch({
+    year: y,
+    month: m,
+    day: d,
+    hour: hh,
+    minute: mm,
+    second: ss,
+    ianaTimezone: 'UTC',
+    hasManualOffset: true,
+    manualOffsetMinutes: 0,
+    dstFold: 0,
+    latitude: params.latitude,
+    longitude: params.longitude,
+    altitudeMeters: 0,
+    ayanamsa: params.ayanamsa,
+    nodeMode: params.nodeMode,
+    houseSystem: 80,
+    sunriseFlags: 768,
+    ephemModeReq: 1,
+    includeSensitivityScan: false,
+  });
+
+  const jdToday = arr[0];
+  const crossings = await findPanchangaCrossings(jdToday, params.ayanamsa);
+  return buildComputedPanchanga({
+    jdUt1: jdToday,
+    offsetMin: liveOffsetMin,
+    locationLabel: params.locationLabel,
+    sunLonSidereal: arr[14],
+    moonLonSidereal: arr[18],
+    prevSunriseJd: arr[76],
+    sunriseJd: arr[77],
+    sunsetJd: arr[78],
+    nextSunriseJd: arr[79],
+    moonriseJd: arr[80],
+    moonsetJd: arr[81],
+    crossingJds: crossings,
+  });
 }

@@ -15,6 +15,7 @@ import {
   ChatMessage,
   ComputedDivisionalChart,
   ComputedKundliBundle,
+  ComputedPanchanga,
   GocharaReport,
   HoroscopeBundle,
   HoroscopePeriod,
@@ -48,6 +49,7 @@ import {
 import {
   computeBundleVarshaphal,
   computeCoreKundli,
+  computeTodayPanchanga,
   ensureAnalysisSubTabComputed,
   getOrComputeVarga,
 } from '../engine/kundliEngine';
@@ -120,6 +122,7 @@ interface AppStateContextValue {
   getVargaChart: (vargaNum: number, method?: VargaMethod) => ComputedDivisionalChart | null;
   refreshVarshaphalYear: (targetYear: number) => void;
   activeGochara: GocharaReport | null;
+  todayPanchanga: ComputedPanchanga | null;
   createProfile: (input: ProfileDraftInput) => Promise<KundliProfile>;
   updateProfile: (id: string, input: ProfileDraftInput) => Promise<KundliProfile | null>;
   deleteProfile: (id: string) => void;
@@ -173,6 +176,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [isComputingKundli, setIsComputingKundli] = useState(false);
   const [kundliError, setKundliError] = useState<string | null>(null);
   const [activeGochara, setActiveGochara] = useState<GocharaReport | null>(null);
+  const [todayPanchanga, setTodayPanchanga] = useState<ComputedPanchanga | null>(null);
 
   const [calcSettings, setCalcSettings] = useState<CalculationSettings>({
     ayanamsa: 'lahiri',
@@ -319,18 +323,31 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }));
         const moonPlanet = bundle.planets[1];
         const moonNakIdx = Math.floor((moonPlanet.lon % 360) / (360 / 27)) % 27;
-        const gochara = await computeGocharaReport({
-          natalMoonSignIdx: moonPlanet.signIndex,
-          natalMoonNakIdx: moonNakIdx,
-          natalLagnaSignIdx: bundle.lagnaSignIndex,
-          ayanamsa: calcSettings.ayanamsa,
-          nodeMode: calcSettings.nodeMode,
-          latitude: updatedProfile.latitude,
-          longitude: updatedProfile.longitude,
-          offsetMin: bundle.timeMeta.tzOffsetMin,
-          includeSlowIngresses: true,
-        });
-        if (!cancelled) setActiveGochara(gochara);
+        const [gochara, livePanchanga] = await Promise.all([
+          computeGocharaReport({
+            natalMoonSignIdx: moonPlanet.signIndex,
+            natalMoonNakIdx: moonNakIdx,
+            natalLagnaSignIdx: bundle.lagnaSignIndex,
+            ayanamsa: calcSettings.ayanamsa,
+            nodeMode: calcSettings.nodeMode,
+            latitude: updatedProfile.latitude,
+            longitude: updatedProfile.longitude,
+            offsetMin: bundle.timeMeta.tzOffsetMin,
+            includeSlowIngresses: true,
+          }),
+          computeTodayPanchanga({
+            latitude: updatedProfile.latitude,
+            longitude: updatedProfile.longitude,
+            timezone: updatedProfile.timezone,
+            locationLabel: updatedProfile.birthplace,
+            ayanamsa: calcSettings.ayanamsa,
+            nodeMode: calcSettings.nodeMode,
+          }),
+        ]);
+        if (!cancelled) {
+          setActiveGochara(gochara);
+          setTodayPanchanga(livePanchanga);
+        }
       } catch (err) {
         if (!cancelled) {
           setKundliError(
@@ -575,6 +592,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const bundle = activeBundleRef.current;
       if (!engineReady || !prof || !bundle) {
         setHoroscopeBundle(null);
+    setTodayPanchanga(null);
         return;
       }
       setIsLoadingHoroscope(true);
@@ -591,6 +609,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setHoroscopeBundle(hb);
       } catch {
         setHoroscopeBundle(null);
+    setTodayPanchanga(null);
       } finally {
         setIsLoadingHoroscope(false);
       }
@@ -729,7 +748,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         id: `u_${Date.now()}`,
         role: 'user',
         text: trimmed,
-        timestamp: 'Just now',
+        timestamp: new Date().toISOString(),
       };
       const currentHistory = chatByProfile[activeProfile.id] ?? loadChatHistory(activeProfile.id);
       const updatedWithUser = [...currentHistory, userMsg];
@@ -751,7 +770,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           id: `a_${Date.now() + 1}`,
           role: 'assistant',
           text,
-          timestamp: 'Just now',
+          timestamp: new Date().toISOString(),
         };
         const withAi = [...updatedWithUser, aiMsg];
         setChatByProfile(prev => ({ ...prev, [activeProfile.id]: withAi }));
@@ -792,6 +811,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setBundlesByProfile({});
     setChatByProfile({});
     setHoroscopeBundle(null);
+    setTodayPanchanga(null);
     setMilanResult(null);
     setMilanPerson1(EMPTY_MILAN_PERSON());
     setMilanPerson2(EMPTY_MILAN_PERSON());
@@ -813,6 +833,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     getVargaChart,
     refreshVarshaphalYear,
     activeGochara,
+    todayPanchanga,
     createProfile,
     updateProfile,
     deleteProfile,

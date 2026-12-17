@@ -21,10 +21,10 @@ type Props = NativeStackScreenProps<HoroscopeStackParamList, 'Notifications'>;
 
 export function NotificationsScreen({ navigation }: Props) {
   const tabNav = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
-  const { activeProfile, activeBundle, horoscopeBundle } = useAppState();
+  const { activeProfile, activeBundle, activeGochara, todayPanchanga } = useAppState();
 
   const dashaNext = activeBundle?.upcomingDashaTransitions.slice(0, 2) ?? [];
-  const transitNext = horoscopeBundle?.gochara.upcomingIngresses.slice(0, 2) ?? [];
+  const transitNext = activeGochara?.upcomingIngresses.slice(0, 2) ?? [];
 
   return (
     <ScreenBackground>
@@ -58,8 +58,8 @@ export function NotificationsScreen({ navigation }: Props) {
               lead={<IconBox name="sun" />}
               title={`${activeProfile.name}'s daily horoscope is ready`}
               sub={
-                horoscopeBundle
-                  ? `${horoscopeBundle.panchangaToday.vara} · ${horoscopeBundle.panchangaToday.tithi.name}`
+                todayPanchanga
+                  ? `${todayPanchanga.vara} · ${todayPanchanga.tithi.name}`
                   : 'Computed offline on-device'
               }
               onPress={() => navigation.navigate('HoroscopeHome')}

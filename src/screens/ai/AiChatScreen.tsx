@@ -21,6 +21,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import { RADII, SPACING, TYPOGRAPHY } from '../../theme/tokens';
 import { ChatMessage } from '../../types/astro';
 import { AiStackParamList } from '../../types/navigation';
+import { formatChatTimestamp } from '../../utils/timeNormalization';
 
 type Props = NativeStackScreenProps<AiStackParamList, 'AiChat'>;
 
@@ -79,6 +80,11 @@ export function AiChatScreen({ navigation }: Props) {
           ]}
         >
           <Text style={[styles.msgText, { color: colors.on }]}>{item.text}</Text>
+          {item.timestamp ? (
+            <Text style={[styles.msgTime, { color: colors.on }]}>
+              {formatChatTimestamp(item.timestamp)}
+            </Text>
+          ) : null}
         </View>
       );
     }
@@ -98,6 +104,11 @@ export function AiChatScreen({ navigation }: Props) {
           <Text style={[styles.aiLabel, { color: colors.accent }]}>
             Astrologer
           </Text>
+          {item.timestamp ? (
+            <Text style={[styles.msgTime, { color: colors.muted }]}>
+              {` · ${formatChatTimestamp(item.timestamp)}`}
+            </Text>
+          ) : null}
         </View>
         <Text style={[styles.msgText, { color: colors.text }]}>{item.text}</Text>
       </View>
@@ -377,6 +388,12 @@ const styles = StyleSheet.create({
   msgText: {
     fontSize: 14,
     lineHeight: 22,
+  },
+  msgTime: {
+    fontSize: 10.5,
+    opacity: 0.72,
+    marginTop: 4,
+    alignSelf: 'flex-end',
   },
   thinkingBubble: {
     flexDirection: 'row',

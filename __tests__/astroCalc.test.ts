@@ -2,7 +2,7 @@ declare const require: (mod: string) => unknown;
 import { computeAllAspects } from '../src/engine/aspects';
 import { computeAshtakavarga } from '../src/engine/ashtakavarga';
 import { buildPiiStrippedAiContext } from '../src/engine/aiContext';
-import { computeCoreKundli, getOrComputeVarga } from '../src/engine/kundliEngine';
+import { computeCoreKundli, computeTodayPanchanga, getOrComputeVarga } from '../src/engine/kundliEngine';
 import { computeKpTable } from '../src/engine/kp';
 import { computeKundliMilan } from '../src/engine/milan';
 import { computeShadbalaAndBhavaBala } from '../src/engine/shadbala';
@@ -21,6 +21,16 @@ import {
   parseDisplayDate,
   parseDisplayTime,
 } from '../src/utils/astroCalc';
+import {
+  formatChatTimestamp,
+  parseStrictBirthDate,
+  parseStrictBirthTime,
+  parseStrictCoords,
+} from '../src/utils/timeNormalization';
+import {
+  loadMilanHistory,
+  saveMilanComparison,
+} from '../src/services/profileStorage';
 
 beforeAll(() => {
   const { existsSync } = require('fs') as { existsSync: (p: string) => boolean };
@@ -248,5 +258,42 @@ describe('Vedic Jyotish Calculation Engine & Parity Suite', () => {
     expect(serialized).not.toContain('Rao Ex118');
     expect(serialized).not.toContain('Jodhpur');
     expect(serialized).not.toContain('1967');
+  });
+
+  it('validates strict parsers without silent fallbacks, formats ISO chat times, and computes today Panchanga', async () => {
+    expect(parseStrictBirthDate('')).toEqual({
+      ok: false,
+      error: 'Date of birth is required.',
+    });
+    expect(parseStrictBirthDate('31 Feb 2024').ok).toBe(false);
+    expect(parseStrictBirthDate('08 Mar 1967')).toEqual({
+      ok: true,
+      value: { year: 1967, month: 3, day: 8 },
+    });
+
+    expect(parseStrictBirthTime('').ok).toBe(false);
+    expect(parseStrictBirthTime('25:99').ok).toBe(false);
+    expect(parseStrictBirthTime('17:40')).toEqual({
+      ok: true,
+      value: { hour: 17, minute: 40, second: 0 },
+    });
+
+    expect(parseStrictCoords('').ok).toBe(false);
+    expect(parseStrictCoords('26.3000° N, 73.0667° E').ok).toBe(true);
+    expect(formatChatTimestamp('2026-12-17T08:05:00.000Z')).toMatch(/^\d{2}:\d{2}$/);
+
+    const pToday = await computeTodayPanchanga({
+      latitude: 26.3,
+      longitude: 73.066667,
+      timezone: 'Asia/Kolkata',
+      locationLabel: 'Jodhpur',
+      ayanamsa: 'lahiri',
+      nodeMode: 'mean',
+      nowDate: new Date('2026-06-15T06:00:00Z'),
+    });
+    expect(pToday.tithi.name.length).toBeGreaterThan(0);
+    expect(pToday.sunrise).toMatch(/^\d{2}:\d{2}$/);
+    expect(Array.isArray(loadMilanHistory())).toBe(true);
+    expect(typeof saveMilanComparison).toBe('function');
   });
 });

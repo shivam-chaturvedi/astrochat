@@ -4,6 +4,8 @@ import {
   ComputedKundliBundle,
   HoroscopeBundle,
   KundliProfile,
+  MilanComparisonResult,
+  MilanHistoryEntry,
   NotificationSettings,
 } from '../types/astro';
 import { execUserStorageOp } from './nativeEngine';
@@ -12,12 +14,17 @@ const NS_META = 'meta';
 const NS_CACHE = 'kundli_cache';
 const NS_CHAT = 'chat';
 const NS_HOROSCOPE = 'horoscope';
+const NS_MILAN = 'milan_history';
+
+export const MILAN_SCHEMA_VERSION = 1;
+export const MAX_MILAN_HISTORY = 50;
 
 const KEY_PROFILES = 'profiles_list';
 const KEY_ACTIVE_PROFILE = 'active_profile_id';
 const KEY_NOTIF = 'notification_settings';
 const KEY_SETTINGS = 'calc_settings';
 const KEY_MIGRATION = 'v2_clean_slate';
+const KEY_MILAN_INDEX = 'index';
 
 function safeParse<T>(raw: string, fallback: T): T {
   if (!raw) return fallback;
@@ -116,6 +123,50 @@ export function saveCachedHoroscope(
   execUserStorageOp('set', NS_HOROSCOPE, cacheKey, JSON.stringify(bundle));
 }
 
+export function loadMilanHistory(): MilanHistoryEntry[] {
+  const raw = execUserStorageOp('get', NS_MILAN, KEY_MILAN_INDEX);
+  const parsed = safeParse<unknown[]>(raw, []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(
+    (item): item is MilanHistoryEntry =>
+      typeof item === 'object' &&
+      item !== null &&
+      (item as MilanHistoryEntry).schemaVersion === MILAN_SCHEMA_VERSION &&
+      typeof (item as MilanHistoryEntry).cacheKey === 'string' &&
+      typeof (item as MilanHistoryEntry).result === 'object' &&
+      (item as MilanHistoryEntry).result !== null &&
+      typeof (item as MilanHistoryEntry).result.id === 'string',
+  );
+}
+
+export function saveMilanComparison(
+  cacheKey: string,
+  result: MilanComparisonResult,
+): MilanHistoryEntry[] {
+  const existing = loadMilanHistory();
+  const entry: MilanHistoryEntry = {
+    schemaVersion: MILAN_SCHEMA_VERSION,
+    cacheKey,
+    result,
+    savedAtIso: new Date().toISOString(),
+  };
+  const deduped = existing.filter(
+    item => item.cacheKey !== cacheKey && item.result.id !== result.id,
+  );
+  const next = [entry, ...deduped].slice(0, MAX_MILAN_HISTORY);
+  execUserStorageOp('set', NS_MILAN, KEY_MILAN_INDEX, JSON.stringify(next));
+  return next;
+}
+
+export function deleteMilanHistoryItem(idOrKey: string): MilanHistoryEntry[] {
+  const existing = loadMilanHistory();
+  const next = existing.filter(
+    item => item.result.id !== idOrKey && item.cacheKey !== idOrKey,
+  );
+  execUserStorageOp('set', NS_MILAN, KEY_MILAN_INDEX, JSON.stringify(next));
+  return next;
+}
+
 export function ensureCleanStorageInit(): void {
   const flag = execUserStorageOp('get', NS_META, KEY_MIGRATION);
   if (!flag) {
@@ -127,6 +178,7 @@ export function exportAllUserDataJson(): string {
   const profiles = loadPersistedProfiles();
   const activeProfileId = loadActiveProfileId();
   const settings = loadCalcSettings();
+  const milanHistory = loadMilanHistory();
   const chats: Record<string, ChatMessage[]> = {};
   for (const p of profiles) {
     chats[p.id] = loadChatHistory(p.id);
@@ -137,6 +189,7 @@ export function exportAllUserDataJson(): string {
       profiles,
       activeProfileId,
       settings,
+      milanHistory,
       chats,
     },
     null,

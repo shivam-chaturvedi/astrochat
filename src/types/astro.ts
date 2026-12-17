@@ -463,6 +463,13 @@ export interface MilanComparisonResult {
   }>;
 }
 
+export interface MilanHistoryEntry {
+  schemaVersion: number;
+  cacheKey: string;
+  result: MilanComparisonResult;
+  savedAtIso: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';

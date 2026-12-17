@@ -200,3 +200,138 @@ export function buildProfileInputHash(
     node,
   ].join('|');
 }
+
+export type ParseResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: string };
+
+export function parseStrictBirthDate(
+  str: string,
+): ParseResult<{ year: number; month: number; day: number }> {
+  const trimmed = (str || '').trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Date of birth is required.' };
+  }
+  let year = NaN;
+  let month = NaN;
+  let day = NaN;
+
+  const isoMatch = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
+  if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+    day = Number(isoMatch[3]);
+  } else {
+    const parts = trimmed.split(/\s+/);
+    if (parts.length === 3) {
+      day = Number(parts[0]);
+      month = MONTHS_INDEX[parts[1].slice(0, 3).toLowerCase()] ?? NaN;
+      year = Number(parts[2]);
+    }
+  }
+
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return {
+      ok: false,
+      error: 'Enter a valid date (DD Mon YYYY or YYYY-MM-DD).',
+    };
+  }
+
+  // Validate calendar day count (leap years, 30-day months) via UTC
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() + 1 !== month ||
+    dt.getUTCDate() !== day
+  ) {
+    return { ok: false, error: 'Calendar date does not exist.' };
+  }
+
+  return { ok: true, value: { year, month, day } };
+}
+
+export function parseStrictBirthTime(
+  str: string,
+): ParseResult<{ hour: number; minute: number; second: number }> {
+  const trimmed = (str || '').trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Time of birth is required.' };
+  }
+  const match = /^(\d{1,2})\s*:\s*(\d{1,2})(?:\s*:\s*(\d{1,2}))?$/.exec(trimmed);
+  if (!match) {
+    return { ok: false, error: 'Enter a valid 24-hour time (HH:MM or HH:MM:SS).' };
+  }
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  const second = match[3] !== undefined ? Number(match[3]) : 0;
+  if (
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    !Number.isInteger(second) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59 ||
+    second < 0 ||
+    second > 59
+  ) {
+    return { ok: false, error: 'Birth time out of 00:00–23:59 range.' };
+  }
+  return { ok: true, value: { hour, minute, second } };
+}
+
+export function parseStrictCoords(
+  coords: string,
+  explicitLat?: number,
+  explicitLon?: number,
+): ParseResult<{ latitude: number; longitude: number }> {
+  if (
+    typeof explicitLat === 'number' &&
+    typeof explicitLon === 'number' &&
+    Number.isFinite(explicitLat) &&
+    Number.isFinite(explicitLon)
+  ) {
+    if (explicitLat < -90 || explicitLat > 90 || explicitLon < -180 || explicitLon > 180) {
+      return { ok: false, error: 'Coordinates are out of range.' };
+    }
+    return { ok: true, value: { latitude: explicitLat, longitude: explicitLon } };
+  }
+  const matches = (coords || '').match(/-?\d+(?:\.\d+)?/g);
+  if (!matches || matches.length < 2) {
+    return { ok: false, error: 'Birthplace coordinates are required.' };
+  }
+  let latitude = parseFloat(matches[0]);
+  let longitude = parseFloat(matches[1]);
+  if (/°\s*S/i.test(coords) && latitude > 0) latitude = -latitude;
+  if (/°\s*W/i.test(coords) && longitude > 0) longitude = -longitude;
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return { ok: false, error: 'Invalid birthplace coordinates.' };
+  }
+  return { ok: true, value: { latitude, longitude } };
+}
+
+export function formatChatTimestamp(isoOrLabel: string): string {
+  if (!isoOrLabel) return '';
+  const dt = new Date(isoOrLabel);
+  if (Number.isNaN(dt.getTime())) {
+    return isoOrLabel;
+  }
+  const hh = String(dt.getHours()).padStart(2, '0');
+  const mm = String(dt.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
