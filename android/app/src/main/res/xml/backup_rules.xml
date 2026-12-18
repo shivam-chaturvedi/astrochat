@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="astro_user.sqlite" />
+    <exclude domain="file" path="astro_user.sqlite-wal" />
+    <exclude domain="file" path="astro_user.sqlite-shm" />
+    <exclude domain="file" path="astro_user.sqlite-journal" />
+    <exclude domain="file" path="astro_places.sqlite" />
+    <exclude domain="file" path="astro_places.version" />
+    <exclude domain="file" path="models" />
+</full-backup-content>

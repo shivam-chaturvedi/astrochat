@@ -2,6 +2,7 @@ import {
   AnalysisSubTab,
   KundliDetailTab,
 } from './astro';
+import { HoroscopeCategoryId, HoroscopeHorizon } from './horoscope';
 
 export type KundliStackParamList = {
   Profiles: undefined;
@@ -41,6 +42,10 @@ export type MilanStackParamList = {
 
 export type HoroscopeStackParamList = {
   HoroscopeHome: undefined;
+  HoroscopeCategoryDetail: {
+    category: HoroscopeCategoryId;
+    horizon: HoroscopeHorizon;
+  };
   Notifications: undefined;
   Preferences: undefined;
 };

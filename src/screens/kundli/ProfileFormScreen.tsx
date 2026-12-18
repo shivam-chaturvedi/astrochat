@@ -27,10 +27,14 @@ import { BirthTimeConfidence } from '../../types/astro';
 import { KundliStackParamList } from '../../types/navigation';
 import {
   formatCoordsDisplay,
+  formatHmOffset,
+  formatOffsetLabel,
+  parseHmOrMinutes,
   parseStrictBirthDate,
   parseStrictBirthTime,
   parseStrictCoords,
 } from '../../utils/timeNormalization';
+import { resolveTimePreview } from '../../services/nativeEngine';
 
 type Props = NativeStackScreenProps<KundliStackParamList, 'ProfileForm'>;
 
@@ -82,7 +86,7 @@ export function ProfileFormScreen({ navigation, route }: Props) {
   const [showAdvancedTz, setShowAdvancedTz] = useState(false);
   const [manualOffsetText, setManualOffsetText] = useState(
     typeof existing?.manualUtcOffsetMinutes === 'number'
-      ? String(existing.manualUtcOffsetMinutes)
+      ? formatHmOffset(existing.manualUtcOffsetMinutes)
       : '',
   );
   const [dstFold, setDstFold] = useState<0 | 1>(existing?.dstFold ?? 0);
@@ -151,13 +155,13 @@ export function ProfileFormScreen({ navigation, route }: Props) {
 
     let manualUtcOffsetMinutes: number | null = null;
     if (manualOffsetText.trim() !== '') {
-      const parsedOff = parseInt(manualOffsetText.trim(), 10);
+      const parsedOff = parseHmOrMinutes(manualOffsetText);
       if (
-        !Number.isFinite(parsedOff) ||
+        parsedOff === null ||
         parsedOff < -720 ||
         parsedOff > 840
       ) {
-        setErrorText('Manual UTC offset must be minutes between -720 and +840.');
+        setErrorText('Clock offset must be in UTC±HH:MM format between -12:00 and +14:00.');
         return;
       }
       manualUtcOffsetMinutes = parsedOff;
@@ -249,7 +253,7 @@ export function ProfileFormScreen({ navigation, route }: Props) {
               <FormField
                 label="Time of birth"
                 value={timeOfBirth}
-                placeholder="HH : MM"
+                placeholder="HH:MM"
                 icon="clock"
                 onPress={() =>
                   openTimePicker(timeOfBirth, val => {
@@ -282,17 +286,78 @@ export function ProfileFormScreen({ navigation, route }: Props) {
               { label: 'Exact', value: 'exact' },
               { label: '±5m', value: '5m' },
               { label: '±15m', value: '15m' },
-              { label: 'Approx', value: 'unknown' },
+              { label: 'Unknown', value: 'unknown' },
             ]}
           />
+
+          {confidence === 'unknown' ? (
+            <GlassCard padded>
+              <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
+                Without an approximate birth time, Moon sign, planetary signs, and Dashas remain reliable while Lagna house cusps are left open.
+              </Text>
+            </GlassCard>
+          ) : null}
 
           {showPre1950IndiaHint ? (
             <GlassCard padded style={{ borderColor: colors.warn }}>
               <Text style={[TYPOGRAPHY.bodySm, { color: colors.warn }]}>
-                Pre-1950 India date: Bombay (+291m) or Calcutta (+353m) local times may differ from IST. Tap below if overriding recorded UTC offset.
+                Historical pre-1950 India note: Some cities observed local regional clocks (such as Bombay or Calcutta time) instead of standard time. Adjust clock offset below if recorded locally.
               </Text>
             </GlassCard>
           ) : null}
+
+          {(() => {
+            const dOk = parseStrictBirthDate(dateOfBirth);
+            const tOk = parseStrictBirthTime(timeOfBirth);
+            const manOff = parseHmOrMinutes(manualOffsetText);
+            if (!dOk.ok || !tOk.ok || !timezone) return null;
+            try {
+              const preview = resolveTimePreview({
+                year: dOk.value.year,
+                month: dOk.value.month,
+                day: dOk.value.day,
+                hour: tOk.value.hour,
+                minute: tOk.value.minute,
+                second: tOk.value.second,
+                ianaTimezone: timezone,
+                hasManualOffset: manOff !== null,
+                manualOffsetMinutes: manOff ?? 0,
+                dstFold,
+              });
+              const isAmbiguous = preview.dstStatus === 2 || preview.dstStatus === 3;
+              const isGap = preview.dstStatus === 4;
+              return (
+                <>
+                  {isAmbiguous ? (
+                    <GlassCard padded style={{ borderColor: colors.warn }}>
+                      <Text style={[TYPOGRAPHY.rowTitle, { color: colors.warn, marginBottom: 4 }]}>
+                        Repeated Clock Hour (Daylight Saving Change)
+                      </Text>
+                      <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted, marginBottom: 8 }]}>
+                        Clocks turned back during this hour, so this time occurred twice. Choose which instant was recorded:
+                      </Text>
+                      <SegmentedControl<'0' | '1'>
+                        value={dstFold === 1 ? '1' : '0'}
+                        onChange={v => setDstFold(v === '1' ? 1 : 0)}
+                        options={[
+                          { label: 'Before clocks turned back', value: '0' },
+                          { label: 'After clocks turned back', value: '1' },
+                        ]}
+                      />
+                    </GlassCard>
+                  ) : isGap ? (
+                    <GlassCard padded style={{ borderColor: colors.warn }}>
+                      <Text style={[TYPOGRAPHY.bodySm, { color: colors.warn }]}>
+                        This local clock time was skipped when Daylight Saving sprang forward; adjusted to the next valid instant.
+                      </Text>
+                    </GlassCard>
+                  ) : null}
+                </>
+              );
+            } catch {
+              return null;
+            }
+          })()}
 
           {errorText ? (
             <Text
@@ -314,8 +379,35 @@ export function ProfileFormScreen({ navigation, route }: Props) {
             />
             <ListRow
               lead={<AppIcon name="clock" size={18} color={colors.text} />}
-              title="Historical time zone (IANA)"
-              sub={timezone || 'Resolved from coordinates'}
+              title="Detected timezone"
+              sub={(() => {
+                const manOff = parseHmOrMinutes(manualOffsetText);
+                if (manOff !== null) {
+                  return `Custom offset (${formatOffsetLabel(manOff)})`;
+                }
+                const dOk = parseStrictBirthDate(dateOfBirth);
+                const tOk = parseStrictBirthTime(timeOfBirth);
+                if (dOk.ok && tOk.ok && timezone) {
+                  try {
+                    const p = resolveTimePreview({
+                      year: dOk.value.year,
+                      month: dOk.value.month,
+                      day: dOk.value.day,
+                      hour: tOk.value.hour,
+                      minute: tOk.value.minute,
+                      second: tOk.value.second,
+                      ianaTimezone: timezone,
+                      hasManualOffset: false,
+                      manualOffsetMinutes: 0,
+                      dstFold,
+                    });
+                    return `${timezone} (${formatOffsetLabel(p.offsetMinutes)})`;
+                  } catch {
+                    return timezone;
+                  }
+                }
+                return timezone || 'Detected automatically from birthplace';
+              })()}
               end={
                 <Pressable
                   onPress={() => setShowAdvancedTz(v => !v)}
@@ -327,7 +419,7 @@ export function ProfileFormScreen({ navigation, route }: Props) {
                       { color: colors.accent, fontWeight: '600' },
                     ]}
                   >
-                    {showAdvancedTz ? 'Hide override' : 'Offset override'}
+                    {showAdvancedTz ? 'Done' : 'Adjust clock offset'}
                   </Text>
                 </Pressable>
               }
@@ -336,26 +428,20 @@ export function ProfileFormScreen({ navigation, route }: Props) {
             {showAdvancedTz ? (
               <View style={styles.overrideBox}>
                 <FormField
-                  label="Manual UTC offset (minutes, e.g. 330 for +05:30)"
+                  label="UTC offset (UTC ± HH:MM, e.g. +05:30)"
                   value={manualOffsetText}
-                  placeholder="Leave blank for automatic IANA resolution"
+                  placeholder="Leave blank for automatic local clock"
                   icon="settings"
                   onChangeText={setManualOffsetText}
                 />
-                <Text
-                  style={[
-                    TYPOGRAPHY.sub,
-                    { color: colors.muted, marginBottom: 6 },
-                  ]}
-                >
-                  DST Ambiguous Hour Fold
-                </Text>
-                <SegmentedControl<'0' | '1'>
-                  value={dstFold === 1 ? '1' : '0'}
-                  onChange={v => setDstFold(v === '1' ? 1 : 0)}
+                <SegmentedControl<string>
+                  value={manualOffsetText}
+                  onChange={setManualOffsetText}
                   options={[
-                    { label: 'First occurrence (Fold 0)', value: '0' },
-                    { label: 'Second occurrence (Fold 1)', value: '1' },
+                    { label: 'Auto', value: '' },
+                    { label: '+05:30', value: '+05:30' },
+                    { label: '+04:51', value: '+04:51' },
+                    { label: '+05:53', value: '+05:53' },
                   ]}
                 />
               </View>
@@ -373,7 +459,7 @@ export function ProfileFormScreen({ navigation, route }: Props) {
             <View style={styles.savingRow}>
               <ActivityIndicator color={colors.accent} />
               <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
-                Computing Swiss Ephemeris Kundli...
+                Preparing birth chart...
               </Text>
             </View>
           ) : (

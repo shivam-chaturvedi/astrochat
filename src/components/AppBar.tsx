@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { normalizeDisplayText } from '../utils/textNormalizer';
 import { IconButton } from './IconButton';
 
 interface AppBarProps {
@@ -35,14 +36,14 @@ export const AppBar = React.memo(function AppBar({
           style={[TYPOGRAPHY.appBarTitle, { color: colors.text }]}
           numberOfLines={1}
         >
-          {title}
+          {normalizeDisplayText(title)}
         </Text>
         {sub ? (
           <Text
             style={[TYPOGRAPHY.sub, { color: colors.muted, marginTop: 1 }]}
             numberOfLines={1}
           >
-            {sub}
+            {normalizeDisplayText(sub)}
           </Text>
         ) : null}
       </View>

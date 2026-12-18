@@ -41,14 +41,13 @@ export const DEFAULT_MILAN_SETTINGS: MilanMatchSettings = {
   bhakootStrictD9: false,
   nadiLenientPada: false,
   includeHouse2InKuja: true,
-  streeDeerghaThreshold: 13,
 };
 
 export const MILAN_DISCLAIMER =
-  'Compatibility calculations reflect classical Jyotish Ashtakoota and Kuja Dosha conventions for informational reference only — not relationship, marital, or medical advice.';
+  'Compatibility calculations reflect classical Jyotish Ashtakoota and Kuja Dosha conventions for informational reference only, not relationship, marital, or medical advice.';
 
 export const MILAN_BAND_CONVENTION_NOTE =
-  'Score bands (<18 Review, 18–24.5 Average, 25–32.5 Good, 33–36 High) follow modern counseling conventions rather than canonical BPHS scripture thresholds.';
+  'Score bands (<18 Review, 18 to 24.5 Average, 25 to 32.5 Good, 33 to 36 High) follow modern counseling conventions rather than canonical BPHS scripture thresholds.';
 
 interface MoonStateSnapshot {
   lon: number;
@@ -296,7 +295,7 @@ export function evaluateAshtakootaPair(params: {
       p1Moon.nakIndex === p2Moon.nakIndex &&
       p1Moon.pada !== p2Moon.pada
     ) {
-      nadiContested = `Contested N3 Pada Rule: Same ${SIGNS[p1Moon.signIndex]} Rashi and ${p1Meta.name} star, different Padas (${p1Moon.pada} vs ${p2Moon.pada}) — treated as non-exempt by default (some traditions mark partially exempt).`;
+      nadiContested = `Contested N3 Pada Rule: Same ${SIGNS[p1Moon.signIndex]} Rashi and ${p1Meta.name} star, different Padas (${p1Moon.pada} vs ${p2Moon.pada}), treated as non-exempt by default (some traditions mark partially exempt).`;
       if (settings.nadiLenientPada) {
         nadiAdj = 8;
         nadiExc = `Lenient N3 Pada Exemption applied (Padas ${p1Moon.pada} vs ${p2Moon.pada}).`;
@@ -842,7 +841,7 @@ export function computeKundliMilan(params: {
   if (end1 > 0 && end2 > 0) {
     const gapDays = Math.abs(end1 - end2);
     if (gapDays < 365.25) {
-      dashaSandhiNote = `Close Mahadasha transition window (${Math.round(gapDays)} days apart) — Dasha Sandhi warrants patience during phase changes.`;
+      dashaSandhiNote = `Close Mahadasha transition window (${Math.round(gapDays)} days apart); Dasha Sandhi warrants patience during phase changes.`;
     }
   }
 

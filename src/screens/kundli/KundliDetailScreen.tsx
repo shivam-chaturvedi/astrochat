@@ -23,7 +23,7 @@ import { ListRow, SectionLabel } from '../../components/ListRow';
 import { ProgressMeter } from '../../components/ProgressMeter';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { SegmentedControl } from '../../components/SegmentedControl';
-import { SkeletonBox } from '../../components/SkeletonBox';
+import { KundliDetailSkeleton } from '../../components/skeletons/ScreenSkeletons';
 import { TagBadge } from '../../components/TagBadge';
 import { KundliChart } from '../../components/KundliChart';
 import {
@@ -276,11 +276,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
 
   const renderChartTab = () => {
     if (!activeBundle || !displayedVargaChart) {
-      return (
-        <GlassCard padded>
-          <SkeletonBox height={280} />
-        </GlassCard>
-      );
+      return <KundliDetailSkeleton />;
     }
 
     const activeRefSign =
@@ -300,7 +296,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
 
     return (
       <View>
-        {/* Horizontal D1–D60 selector */}
+        {/* Horizontal D1-D60 selector */}
         <FlatList
           ref={divListRef}
           horizontal
@@ -339,29 +335,30 @@ export function KundliDetailScreen({ navigation, route }: Props) {
           }}
         />
 
-        <GlassCard padded>
-          <View style={styles.chartHeader}>
-            <View style={styles.flex}>
-              <Text style={[TYPOGRAPHY.rowTitle, { color: colors.text }]}>
-                {displayedVargaChart.title}
-              </Text>
-              <Text style={[TYPOGRAPHY.sub, { color: colors.muted }]}>
-                {displayedVargaChart.purpose}
-              </Text>
+        <GlassCard style={styles.chartCard}>
+          <View style={styles.chartCardInner}>
+            <View style={styles.chartHeader}>
+              <View style={styles.flex}>
+                <Text style={[TYPOGRAPHY.rowTitle, { color: colors.text }]}>
+                  {displayedVargaChart.title}
+                </Text>
+                <Text style={[TYPOGRAPHY.sub, { color: colors.muted }]}>
+                  {displayedVargaChart.purpose}
+                </Text>
+              </View>
+              <TagBadge
+                label={
+                  currentVargaMeta?.classical ? 'BPHS' : 'Parivritti'
+                }
+                tone={currentVargaMeta?.classical ? 'good' : 'default'}
+              />
             </View>
-            <TagBadge
-              label={
-                currentVargaMeta?.classical ? 'BPHS' : 'Parivritti'
-              }
-              tone={currentVargaMeta?.classical ? 'good' : 'default'}
-            />
-          </View>
 
-          {currentVargaMeta?.classical ? (
-            <View style={styles.methodToggleRow}>
-              <SegmentedControl<VargaMethod>
-                value={vargaMethod}
-                onChange={setVargaMethod}
+            {currentVargaMeta?.classical ? (
+              <View style={styles.methodToggleRow}>
+                <SegmentedControl<VargaMethod>
+                  value={vargaMethod}
+                  onChange={setVargaMethod}
                 options={[
                   { label: 'Parashara', value: 'classical' },
                   { label: 'Parivritti Cyclic', value: 'parivritti' },
@@ -402,14 +399,15 @@ export function KundliDetailScreen({ navigation, route }: Props) {
             </View>
           ) : (
             <Text
-              style={[
-                TYPOGRAPHY.sub,
-                { color: colors.muted, textAlign: 'center', marginBottom: 8 },
-              ]}
-            >
-              Tap any house to rotate chart ascendant & inspect placements
-            </Text>
-          )}
+                style={[
+                  TYPOGRAPHY.sub,
+                  { color: colors.muted, textAlign: 'center', marginBottom: 8 },
+                ]}
+              >
+                Tap any house to rotate chart ascendant & inspect placements
+              </Text>
+            )}
+          </View>
 
           <KundliChart
             chart={displayedVargaChart}
@@ -446,23 +444,6 @@ export function KundliDetailScreen({ navigation, route }: Props) {
           </View>
         </GlassCard>
 
-        {/* Birth time uncertainty / sensitivity warnings */}
-        {activeBundle.timeMeta.warnings.length > 0 ? (
-          <GlassCard padded style={{ borderColor: colors.warn }}>
-            <Text style={[TYPOGRAPHY.rowTitle, { color: colors.warn, marginBottom: 4 }]}>
-              Timing & Ephemeris Sensitivity
-            </Text>
-            {activeBundle.timeMeta.warnings.map((w, i) => (
-              <Text key={i} style={[TYPOGRAPHY.bodySm, { color: colors.muted, marginTop: 2 }]}>
-                {`• ${w}`}
-              </Text>
-            ))}
-            <Text style={[TYPOGRAPHY.sub, { color: colors.muted, marginTop: 6 }]}>
-              {`Cusps change if off by: D1 ${activeBundle.timeMeta.marginsMinutes.d1Lagna}m · D9 ${activeBundle.timeMeta.marginsMinutes.d9Lagna}m · D60 ${activeBundle.timeMeta.marginsMinutes.d60Lagna}m`}
-            </Text>
-          </GlassCard>
-        ) : null}
-
         <SectionLabel title="Chart Highlights" />
         <GlassCard>
           <ListRow
@@ -480,7 +461,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
           />
           <ListRow
             title="Active Vimshottari"
-            sub={`${activeBundle.activeMahadashaPlanet} – ${activeBundle.activeAntardashaPlanet} – ${activeBundle.activePratyantarPlanet}`}
+            sub={`${activeBundle.activeMahadashaPlanet} - ${activeBundle.activeAntardashaPlanet} - ${activeBundle.activePratyantarPlanet}`}
             last
           />
         </GlassCard>
@@ -500,7 +481,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
   };
 
   const renderPlanetsTab = () => {
-    if (!activeBundle) return <SkeletonBox height={260} />;
+    if (!activeBundle) return <KundliDetailSkeleton />;
     return (
       <View>
         <SectionLabel title="Sidereal Planetary Longitudes" />
@@ -529,7 +510,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
             <ListRow
               key={p.id}
               title={`${p.name} · House ${p.house} (${p.sign})`}
-              sub={`${p.dms} · Owns H${p.lordOfHouses.join(', H') || '—'} · ${p.functionalNature}`}
+              sub={`${p.dms} · Owns H${p.lordOfHouses.join(', H') || 'None'} · ${p.functionalNature}`}
               end={
                 <TagBadge
                   label={p.dignity}
@@ -553,7 +534,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
   };
 
   const renderDashaTab = () => {
-    if (!activeBundle) return <SkeletonBox height={260} />;
+    if (!activeBundle) return <KundliDetailSkeleton />;
     const combinedUpcoming = [
       ...activeBundle.upcomingDashaTransitions,
       ...(activeGochara?.upcomingIngresses ?? []),
@@ -628,7 +609,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
   };
 
   const renderAnalysisTab = () => {
-    if (!activeBundle) return <SkeletonBox height={260} />;
+    if (!activeBundle) return <KundliDetailSkeleton />;
     return (
       <View>
         <ChipBar<AnalysisSubTab>
@@ -875,7 +856,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
       panchangMode === 'today' && todayPanchanga
         ? todayPanchanga
         : activeBundle?.birthPanchanga;
-    if (!pData) return <SkeletonBox height={260} />;
+    if (!pData) return <KundliDetailSkeleton />;
     return (
       <View>
         <SegmentedControl<'birth' | 'today'>
@@ -898,8 +879,8 @@ export function KundliDetailScreen({ navigation, route }: Props) {
 
         <SectionLabel title="Sun & Moon Timings" />
         <GlassCard>
-          <ListRow title="Sunrise / Sunset" sub={`${pData.sunrise}  —  ${pData.sunset}`} />
-          <ListRow title="Moonrise / Moonset" sub={`${pData.moonrise}  —  ${pData.moonset}`} />
+          <ListRow title="Sunrise / Sunset" sub={`${pData.sunrise} / ${pData.sunset}`} />
+          <ListRow title="Moonrise / Moonset" sub={`${pData.moonrise} / ${pData.moonset}`} />
           <ListRow title="Lunar Illumination" sub={`${pData.lunarPhasePct}% illuminated`} last />
         </GlassCard>
 
@@ -915,7 +896,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
   };
 
   const renderBirthDetailsTab = () => {
-    if (!activeBundle) return <SkeletonBox height={240} />;
+    if (!activeBundle) return <KundliDetailSkeleton />;
     const tm = activeBundle.timeMeta;
     return (
       <View>
@@ -936,21 +917,29 @@ export function KundliDetailScreen({ navigation, route }: Props) {
           />
         </GlassCard>
 
-        <SectionLabel title="Astronomical & Reproducibility Metadata" />
+        <SectionLabel title="Calculation Details" />
         <GlassCard>
-          <ListRow title="Resolved UTC Instant" sub={tm.utcISO} />
-          <ListRow title="Julian Day (UT1 / TT)" sub={`${tm.jdUt1.toFixed(6)} / ${tm.jdTt.toFixed(6)} (ΔT ${tm.deltaTSec.toFixed(2)}s)`} />
-          <ListRow title="Ayanamsa" sub={`${calcSettings.ayanamsa.toUpperCase()} (${tm.ayanamsaDeg.toFixed(6)}°)`} />
-          <ListRow title="Engine Versions" sub={`SwissEph ${tm.swephVersion} (${tm.ephemModeUsed}) · tzdata ${tm.tzdataVersion}`} />
           <ListRow
-            title="Boundary Margins"
-            sub={`D1 ${tm.marginsMinutes.d1Lagna}m · D9 ${tm.marginsMinutes.d9Lagna}m · D10 ${tm.marginsMinutes.d10Lagna}m · D60 ${tm.marginsMinutes.d60Lagna}m · Moon Nak ${tm.marginsMinutes.moonNakshatra}m`}
+            title="Birthplace"
+            sub={`${profile.birthplace}${profile.region ? `, ${profile.region}` : ''}`}
+          />
+          <ListRow
+            title="Timezone"
+            sub={`${profile.timezone} · ${formatOffsetLabel(tm.tzOffsetMin)}`}
+          />
+          <ListRow
+            title="Ayanamsa"
+            sub={calcSettings.ayanamsa.toUpperCase()}
+          />
+          <ListRow
+            title="Rahu / Ketu Node"
+            sub={calcSettings.nodeMode === 'true' ? 'True Node' : 'Mean Node'}
             last
           />
         </GlassCard>
 
         <ActionButton
-          title="Recalculate Chart (Bypass Cache)"
+          title="Recalculate Chart"
           icon="refresh-cw"
           variant="ghost"
           onPress={async () => {
@@ -1021,7 +1010,7 @@ export function KundliDetailScreen({ navigation, route }: Props) {
         <View style={styles.loadingWrap}>
           <ActivityIndicator color={colors.accent} />
           <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted, marginTop: 10 }]}>
-            Computing Swiss Ephemeris chart...
+            Preparing birth chart...
           </Text>
         </View>
       ) : kundliError ? (
@@ -1104,6 +1093,13 @@ const styles = StyleSheet.create({
   divChipLabel: {
     fontSize: 12,
     fontWeight: '700',
+  },
+  chartCard: {
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+  },
+  chartCardInner: {
+    paddingHorizontal: 10,
   },
   chartHeader: {
     flexDirection: 'row',

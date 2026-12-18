@@ -1,5 +1,29 @@
 import { AshtakavargaMatrix, PlanetPosition } from '../types/astro';
 
+// Classical Prastaraka 8-part Kakshya lord order per 3°45' (3.75°) division of each 30° sign:
+// Saturn (0..3°45'), Jupiter, Mars, Sun, Venus, Mercury, Moon, Lagna (26°15'..30°)
+export const KAKSHYA_LORDS = [
+  'Saturn',
+  'Jupiter',
+  'Mars',
+  'Sun',
+  'Venus',
+  'Mercury',
+  'Moon',
+  'Lagna',
+] as const;
+
+const KAKSHYA_BIT_INDEX: Record<string, number> = {
+  Saturn: 0,
+  Jupiter: 1,
+  Mars: 2,
+  Sun: 3,
+  Venus: 4,
+  Mercury: 5,
+  Moon: 6,
+  Lagna: 7,
+};
+
 // Classical BPHS Bhinnashtakavarga auspicious house offsets (1-based from each donor planet & Lagna)
 // Total sum across all 7 planets: 48 + 49 + 39 + 54 + 56 + 52 + 39 = 337
 const BAV_TABLES: Record<string, Record<string, number[]>> = {
@@ -132,22 +156,29 @@ export function computeAshtakavarga(
   }
 
   const bav: Record<string, number[]> = {};
+  const bavDonorMasks: Record<string, number[]> = {};
   const trikonaReduced: Record<string, number[]> = {};
   const ekadhipatyaReduced: Record<string, number[]> = {};
   const sav = new Array<number>(12).fill(0);
 
   for (const planetKey of Object.keys(BAV_TABLES)) {
     const counts = new Array<number>(12).fill(0);
+    const masks = new Array<number>(12).fill(0);
     const donors = BAV_TABLES[planetKey];
     for (const [donor, offsets] of Object.entries(donors)) {
       const dSign = donorSign[donor] ?? 0;
+      const bit = KAKSHYA_BIT_INDEX[donor];
       for (const offset of offsets) {
         const targetSign = (dSign + offset - 1) % 12;
         counts[targetSign] += 1;
         sav[targetSign] += 1;
+        if (bit !== undefined) {
+          masks[targetSign] |= 1 << bit;
+        }
       }
     }
     bav[planetKey] = counts;
+    bavDonorMasks[planetKey] = masks;
     const tRed = applyTrikonaShodhana(counts);
     trikonaReduced[planetKey] = tRed;
     ekadhipatyaReduced[planetKey] = applyEkadhipatyaShodhana(tRed, occupiedSigns);
@@ -167,11 +198,31 @@ export function computeAshtakavarga(
 
   return {
     bav,
+    bavDonorMasks,
     sav,
     savByHouse,
     trikonaReduced,
     ekadhipatyaReduced,
     strongestSignIndex,
     weakestSignIndex,
+  };
+}
+
+export function getKakshyaStatus(
+  matrix: AshtakavargaMatrix | undefined,
+  planet: string,
+  signIndex: number,
+  degInSign: number,
+): { kakshyaIndex: number; kakshyaLord: string; hasBindu: boolean } | null {
+  const kIdx = Math.min(7, Math.max(0, Math.floor(degInSign / 3.75)));
+  const lord = KAKSHYA_LORDS[kIdx];
+  const mask = matrix?.bavDonorMasks?.[planet]?.[signIndex];
+  if (mask === undefined) {
+    return null;
+  }
+  return {
+    kakshyaIndex: kIdx,
+    kakshyaLord: lord,
+    hasBindu: (mask & (1 << kIdx)) !== 0,
   };
 }

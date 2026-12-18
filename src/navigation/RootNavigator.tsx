@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import {
   BottomTabBarProps,
   createBottomTabNavigator,
@@ -13,13 +13,16 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, AppIconName } from '../components/AppIcon';
-import { ToastBanner } from '../components/ToastBanner';
+import { ActionButton } from '../components/ActionButton';
+import { EmptyState } from '../components/EmptyState';
+import { ScreenBackground } from '../components/ScreenBackground';
 import { AiChatScreen } from '../screens/ai/AiChatScreen';
 import {
   AiEntryScreen,
   AiPickProfileScreen,
 } from '../screens/ai/AiFlows';
 import { HoroscopeScreen } from '../screens/horoscope/HoroscopeScreen';
+import { HoroscopeCategoryDetailScreen } from '../screens/horoscope/HoroscopeCategoryDetailScreen';
 import { NotificationsScreen } from '../screens/horoscope/NotificationsScreen';
 import { PreferencesScreen } from '../screens/horoscope/PreferencesScreen';
 import { KundliDetailScreen } from '../screens/kundli/KundliDetailScreen';
@@ -95,6 +98,10 @@ function HoroscopeNavigator() {
   return (
     <HoroscopeStack.Navigator screenOptions={stackScreenOptions}>
       <HoroscopeStack.Screen name="HoroscopeHome" component={HoroscopeScreen} />
+      <HoroscopeStack.Screen
+        name="HoroscopeCategoryDetail"
+        component={HoroscopeCategoryDetailScreen}
+      />
       <HoroscopeStack.Screen
         name="Notifications"
         component={NotificationsScreen}
@@ -195,7 +202,84 @@ const renderAstroTabBar = (props: BottomTabBarProps) => (
 
 export function RootNavigator() {
   const { mode, colors } = useTheme();
-  const { toastMessage } = useAppState();
+  const {
+    dbBootstrap,
+    exportUserData,
+    resetDatabaseFromRecovery,
+  } = useAppState();
+  const [isRecoveringDb, setIsRecoveringDb] = useState(false);
+
+  if (dbBootstrap?.status === 'recovery_required') {
+    const handleExportBackup = async () => {
+      try {
+        const json = await exportUserData();
+        await Share.share({
+          message: json,
+          title: 'AstroChat Database Backup',
+        });
+      } catch (err) {
+        Alert.alert(
+          'Export Unavailable',
+          err instanceof Error
+            ? err.message
+            : 'Could not read legacy tables from the incompatible database.',
+        );
+      }
+    };
+
+    const handleResetDatabase = () => {
+      Alert.alert(
+        'Reset Corrupted Database?',
+        'This permanently deletes all saved birth profiles, AI Astrologer conversations, Kundli Milan history, and preferences on this device so AstroChat can start fresh.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Reset Database',
+            style: 'destructive',
+            onPress: () => {
+              setIsRecoveringDb(true);
+              void resetDatabaseFromRecovery()
+                .catch(() => {})
+                .finally(() => setIsRecoveringDb(false));
+            },
+          },
+        ],
+      );
+    };
+
+    return (
+      <ScreenBackground>
+        <EmptyState
+          icon="triangle-alert"
+          title="Database Recovery Required"
+          description={
+            dbBootstrap.recoveryDetail ||
+            `Local database (${dbBootstrap.recoveryReason ?? 'SCHEMA_MISMATCH'}) cannot be opened with this version safely without wiping your saved profiles. Please update AstroChat to the latest release or export a backup before resetting.`
+          }
+          action={
+            <View style={{ width: '100%', gap: 10 }}>
+              <ActionButton
+                title="Export JSON Backup"
+                icon="share"
+                variant="ghost"
+                disabled={isRecoveringDb}
+                onPress={() => {
+                  void handleExportBackup();
+                }}
+              />
+              <ActionButton
+                title={isRecoveringDb ? 'Resetting...' : 'Reset Database'}
+                icon="trash-2"
+                variant="danger"
+                disabled={isRecoveringDb}
+                onPress={handleResetDatabase}
+              />
+            </View>
+          }
+        />
+      </ScreenBackground>
+    );
+  }
 
   const navTheme = mode === 'dark'
     ? {
@@ -245,7 +329,6 @@ export function RootNavigator() {
         <Tab.Screen name="MilanTab" component={MilanNavigator} />
         <Tab.Screen name="HoroscopeTab" component={HoroscopeNavigator} />
       </Tab.Navigator>
-      <ToastBanner message={toastMessage} />
     </NavigationContainer>
   );
 }

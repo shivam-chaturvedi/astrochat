@@ -19,3 +19,13 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// OQ-7: Compile llama.rn from source only on Release / Play bundle builds;
+// keep fast prebuilt SHA-256-verified binaries for debug iteration.
+def isReleaseOrBundleTask = gradle.startParameter.taskNames.any { name ->
+    def lower = name.toLowerCase()
+    lower.contains("release") || lower.contains("bundle")
+}
+if (isReleaseOrBundleTask && !rootProject.hasProperty("rnllamaBuildFromSource")) {
+    rootProject.ext.set("rnllamaBuildFromSource", "true")
+}

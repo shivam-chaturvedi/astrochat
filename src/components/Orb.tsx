@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -7,7 +7,8 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { ZodiacWheel } from './ZodiacWheel';
+
+const APP_LOGO = require('../assets/app_logo.png');
 
 interface OrbProps {
   size?: number;
@@ -41,10 +42,18 @@ export const Orb = React.memo(function Orb({
     <View style={[styles.wrap, { width: size, height: size }]}>
       {spin ? (
         <Animated.View style={[styles.inner, animStyle]}>
-          <ZodiacWheel size={size} />
+          <Image
+            source={APP_LOGO}
+            style={{ width: size, height: size }}
+            resizeMode="contain"
+          />
         </Animated.View>
       ) : (
-        <ZodiacWheel size={size} />
+        <Image
+          source={APP_LOGO}
+          style={{ width: size, height: size }}
+          resizeMode="contain"
+        />
       )}
     </View>
   );
@@ -58,5 +67,7 @@ const styles = StyleSheet.create({
   inner: {
     width: '100%',
     height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

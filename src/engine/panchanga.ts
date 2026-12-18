@@ -31,7 +31,7 @@ function karanaNameFromIndex(karanaIdx: number): string {
 }
 
 function segmentRangeLabel(startJd: number, endJd: number, offsetMin: number): string {
-  return `${formatJdInOffset(startJd, offsetMin, 'time')} – ${formatJdInOffset(endJd, offsetMin, 'time')}`;
+  return `${formatJdInOffset(startJd, offsetMin, 'time')} to ${formatJdInOffset(endJd, offsetMin, 'time')}`;
 }
 
 export function buildComputedPanchanga(params: {
@@ -47,6 +47,8 @@ export function buildComputedPanchanga(params: {
   moonriseJd: number;
   moonsetJd: number;
   crossingJds: number[]; // [tithiEnd, nakEnd, yogaEnd, karanaEnd]
+  polarMode?: 'legacy' | 'explicit';
+  polarConditionHint?: 'polar_midnight_sun' | 'polar_night';
 }): ComputedPanchanga {
   const {
     jdUt1,
@@ -57,10 +59,21 @@ export function buildComputedPanchanga(params: {
     prevSunriseJd,
     sunriseJd,
     sunsetJd,
+    nextSunriseJd,
     moonriseJd,
     moonsetJd,
     crossingJds,
+    polarMode = 'legacy',
+    polarConditionHint = 'polar_night',
   } = params;
+
+  const hasAstronomicalSun =
+    Number.isFinite(sunriseJd) &&
+    Number.isFinite(sunsetJd) &&
+    sunsetJd > sunriseJd;
+  const solarDayStatus: ComputedPanchanga['solarDayStatus'] = hasAstronomicalSun
+    ? 'astronomical'
+    : polarConditionHint;
 
   // Determine Vara anchored on Vedic Sunrise day (if current JD < today's sunrise, use previous sunrise day)
   const effectiveSunrise = Number.isFinite(sunriseJd)
@@ -85,10 +98,7 @@ export function buildComputedPanchanga(params: {
   const [tithiEndJd, nakEndJd, yogaEndJd, karanaEndJd] = crossingJds;
 
   // Daytime 8-fold Muhurtas (Rahu Kaal / Yamaganda / Gulika) strictly between sunrise and sunset
-  const dayLen =
-    Number.isFinite(sunriseJd) && Number.isFinite(sunsetJd) && sunsetJd > sunriseJd
-      ? sunsetJd - sunriseJd
-      : 0.5;
+  const dayLen = hasAstronomicalSun ? sunsetJd - sunriseJd : 0.5;
   const refRise = Number.isFinite(sunriseJd) ? sunriseJd : Math.floor(jdUt1) + 0.25;
   const eighth = dayLen / 8;
 
@@ -99,6 +109,9 @@ export function buildComputedPanchanga(params: {
 
   const abhijitStart = refRise + dayLen * (7 / 15);
   const abhijitEnd = refRise + dayLen * (8 / 15);
+
+  const isExplicitPolar = polarMode === 'explicit' && !hasAstronomicalSun;
+  const polarLabel = 'N/A (Polar Day/Night)';
 
   // Illumination % from Moon-Sun elongation: (1 - cos(theta)) / 2
   const lunarPhasePct = Math.round(
@@ -137,29 +150,44 @@ export function buildComputedPanchanga(params: {
       endTimeLabel: formatJdInOffset(karanaEndJd, offsetMin, 'time'),
       endJd: karanaEndJd,
     },
-    sunrise: formatJdInOffset(sunriseJd, offsetMin, 'time'),
-    sunset: formatJdInOffset(sunsetJd, offsetMin, 'time'),
+    sunrise: isExplicitPolar
+      ? polarLabel
+      : formatJdInOffset(sunriseJd, offsetMin, 'time'),
+    sunset: isExplicitPolar
+      ? polarLabel
+      : formatJdInOffset(sunsetJd, offsetMin, 'time'),
     moonrise: formatJdInOffset(moonriseJd, offsetMin, 'time'),
     moonset: formatJdInOffset(moonsetJd, offsetMin, 'time'),
-    rahuKaal: segmentRangeLabel(
-      refRise + rahuSlot * eighth,
-      refRise + (rahuSlot + 1) * eighth,
-      offsetMin,
-    ),
-    yamaganda: segmentRangeLabel(
-      refRise + yamaSlot * eighth,
-      refRise + (yamaSlot + 1) * eighth,
-      offsetMin,
-    ),
-    gulika: segmentRangeLabel(
-      refRise + gulikaSlot * eighth,
-      refRise + (gulikaSlot + 1) * eighth,
-      offsetMin,
-    ),
-    abhijitMuhurta:
-      weekdayIdx === 3
+    rahuKaal: isExplicitPolar
+      ? 'N/A'
+      : segmentRangeLabel(
+          refRise + rahuSlot * eighth,
+          refRise + (rahuSlot + 1) * eighth,
+          offsetMin,
+        ),
+    yamaganda: isExplicitPolar
+      ? 'N/A'
+      : segmentRangeLabel(
+          refRise + yamaSlot * eighth,
+          refRise + (yamaSlot + 1) * eighth,
+          offsetMin,
+        ),
+    gulika: isExplicitPolar
+      ? 'N/A'
+      : segmentRangeLabel(
+          refRise + gulikaSlot * eighth,
+          refRise + (gulikaSlot + 1) * eighth,
+          offsetMin,
+        ),
+    abhijitMuhurta: isExplicitPolar
+      ? 'N/A'
+      : weekdayIdx === 3
         ? 'Avoided (Wednesday)'
         : segmentRangeLabel(abhijitStart, abhijitEnd, offsetMin),
     lunarPhasePct,
+    sunriseJd: Number.isFinite(sunriseJd) ? sunriseJd : undefined,
+    sunsetJd: Number.isFinite(sunsetJd) ? sunsetJd : undefined,
+    nextSunriseJd: Number.isFinite(nextSunriseJd) ? nextSunriseJd : undefined,
+    solarDayStatus,
   };
 }

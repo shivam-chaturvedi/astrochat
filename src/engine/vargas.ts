@@ -163,6 +163,7 @@ export function buildDivisionalChart(
       house: wholeSignHouse(pv.signIndex, ascV.signIndex),
       degree: pd.degree,
       minute: pd.minute,
+      degInSignFloat: pv.vargaDegInSign,
       isRetrograde: p.isRetrograde,
       isCombust: p.isCombust,
     };
@@ -180,6 +181,7 @@ export function buildDivisionalChart(
     ascSignIndex: ascV.signIndex,
     ascDegree: ascDmsObj.degree,
     ascMinute: ascDmsObj.minute,
+    ascDegInSignFloat: ascV.vargaDegInSign,
     ascDms: ascDmsObj.dms,
     planets: mappedPlanets,
   };

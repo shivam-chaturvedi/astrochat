@@ -131,7 +131,7 @@ export function formatJdInOffset(
   mode: 'time' | 'date' | 'datetime' = 'time',
 ): string {
   if (!Number.isFinite(jdUt) || Number.isNaN(jdUt) || jdUt <= 0) {
-    return '—';
+    return 'Pending';
   }
   const utcMs = (jdUt - 2440587.5) * 86400000;
   const local = new Date(utcMs + offsetMinutes * 60000);
@@ -283,7 +283,7 @@ export function parseStrictBirthTime(
     second < 0 ||
     second > 59
   ) {
-    return { ok: false, error: 'Birth time out of 00:00–23:59 range.' };
+    return { ok: false, error: 'Birth time out of 00:00 to 23:59 range.' };
   }
   return { ok: true, value: { hour, minute, second } };
 }
@@ -334,4 +334,65 @@ export function formatChatTimestamp(isoOrLabel: string): string {
   const hh = String(dt.getHours()).padStart(2, '0');
   const mm = String(dt.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
+}
+
+export function toCanonicalDateYmd(dateStr: string): string {
+  const parsed = parseStrictBirthDate(dateStr);
+  if (!parsed.ok) {
+    throw new Error(parsed.error);
+  }
+  const { year, month, day } = parsed.value;
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function formatYmdToDisplay(ymd: string): string {
+  const parsed = parseStrictBirthDate(ymd);
+  if (!parsed.ok) return ymd;
+  const { year, month, day } = parsed.value;
+  return `${String(day).padStart(2, '0')} ${MONTHS_SHORT[month - 1]} ${year}`;
+}
+
+export function toCanonicalTimeHms(timeStr: string): string {
+  const parsed = parseStrictBirthTime(timeStr);
+  if (!parsed.ok) {
+    throw new Error(parsed.error);
+  }
+  const { hour, minute, second } = parsed.value;
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
+}
+
+export function formatMinutesToHm(minutes: number): string {
+  const clamped = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  const hh = Math.floor(clamped / 60);
+  const mm = clamped % 60;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+export function formatQuietHoursWindow(startMin: number, endMin: number): string {
+  return `${formatMinutesToHm(startMin)} to ${formatMinutesToHm(endMin)}`;
+}
+
+export function formatHmOffset(mins: number): string {
+  const sign = mins >= 0 ? '+' : '-';
+  const abs = Math.abs(Math.round(mins));
+  const h = String(Math.floor(abs / 60)).padStart(2, '0');
+  const m = String(abs % 60).padStart(2, '0');
+  return `${sign}${h}:${m}`;
+}
+
+export function parseHmOrMinutes(input: string): number | null {
+  const t = input.trim();
+  if (!t) return null;
+  const hm = /^([+-]?)(\d{1,2}):(\d{2})$/.exec(t);
+  if (hm) {
+    const sign = hm[1] === '-' ? -1 : 1;
+    const h = Number(hm[2]);
+    const m = Number(hm[3]);
+    if (h <= 14 && m < 60) {
+      return sign * (h * 60 + m);
+    }
+    return null;
+  }
+  const num = Number(t);
+  return Number.isInteger(num) ? num : null;
 }

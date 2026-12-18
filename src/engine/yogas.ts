@@ -124,7 +124,7 @@ export function evaluateYogasAndDoshas(
       const pk = byName.get(kl);
       const pt = byName.get(tl);
       if (pk && pt && sameSignOrAspect(pk, pt)) {
-        rajPairs.push(`${kl}–${tl}`);
+        rajPairs.push(`${kl}-${tl}`);
       }
     }
   }
@@ -135,7 +135,7 @@ export function evaluateYogasAndDoshas(
     present: rajPairs.length > 0,
     statusLabel: rajPairs.length > 0 ? `${rajPairs.length} Link(s)` : 'Absent',
     statusTone: rajPairs.length > 0 ? 'good' : 'default',
-    involvedPlanets: Array.from(new Set(rajPairs.flatMap(x => x.split('–')))),
+    involvedPlanets: Array.from(new Set(rajPairs.flatMap(x => x.split('-')))),
     summary:
       rajPairs.length > 0
         ? `Formed by angular and trinal lord connection: ${rajPairs.slice(0, 3).join(', ')}. Elevates career trajectory during linked Dashas.`
@@ -152,7 +152,7 @@ export function evaluateYogasAndDoshas(
       const pw = byName.get(wl);
       const pt = byName.get(tl);
       if (pw && pt && sameSignOrAspect(pw, pt)) {
-        dhanaPartners.push(`${wl}–${tl}`);
+        dhanaPartners.push(`${wl}-${tl}`);
       }
     }
   }
@@ -163,7 +163,7 @@ export function evaluateYogasAndDoshas(
     present: dhanaPartners.length > 0,
     statusLabel: dhanaPartners.length > 0 ? 'Active' : 'Absent',
     statusTone: dhanaPartners.length > 0 ? 'good' : 'default',
-    involvedPlanets: Array.from(new Set(dhanaPartners.flatMap(x => x.split('–')))),
+    involvedPlanets: Array.from(new Set(dhanaPartners.flatMap(x => x.split('-')))),
     summary:
       dhanaPartners.length > 0
         ? `Wealth-house lords connect with trinal fortune lords (${dhanaPartners.slice(0, 2).join(', ')}).`
@@ -338,7 +338,7 @@ export function evaluateYogasAndDoshas(
         ? `Mars is placed in House ${hLagna} from Lagna${inMoon ? ` (and House ${hMoon} from Moon)` : ''} without classical exemption.`
         : isCancelled
           ? `Mars occupies House ${hLagna}, cancelled by ${exemptions[0]}.`
-          : `Mars occupies House ${hLagna} from Lagna — no classical Kuja Dosha from Lagna.`,
+          : `Mars occupies House ${hLagna} from Lagna, no classical Kuja Dosha from Lagna.`,
       conditionsChecked: [
         `House from Lagna: H${hLagna} · Moon: H${hMoon} · Venus: H${hVenus}`,
         `Exemptions: ${exemptions.join('; ') || 'None'}`,
@@ -360,10 +360,10 @@ export function evaluateYogasAndDoshas(
       involvedPlanets: ['Rahu', 'Ketu'],
       summary: arcRes.isFull
         ? `All 7 classical planets fall on one continuous directional arc (${arcRes.direction}) between Rahu and Ketu.`
-        : `Planets fall on both sides of the Rahu–Ketu axis (${arcRes.sideACount} on Rahu→Ketu, ${arcRes.sideBCount} on Ketu→Rahu).`,
+        : `Planets fall on both sides of the Rahu-Ketu axis (${arcRes.sideACount} on Rahu->Ketu, ${arcRes.sideBCount} on Ketu->Rahu).`,
       conditionsChecked: [
-        `Rahu→Ketu side: ${arcRes.sideACount}/7 planets`,
-        `Ketu→Rahu side: ${arcRes.sideBCount}/7 planets`,
+        `Rahu->Ketu side: ${arcRes.sideACount}/7 planets`,
+        `Ketu->Rahu side: ${arcRes.sideBCount}/7 planets`,
       ],
     });
   }

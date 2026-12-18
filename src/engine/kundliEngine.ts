@@ -20,10 +20,6 @@ import {
   getEngineRuntimeMeta,
 } from '../services/nativeEngine';
 import {
-  loadCachedKundliBundle,
-  saveCachedKundliBundle,
-} from '../services/profileStorage';
-import {
   buildProfileInputHash,
   parseBirthDateString,
   parseBirthTimeString,
@@ -79,11 +75,6 @@ export async function computeCoreKundli(
   const ayanamsa = profile.settings?.ayanamsa ?? 'lahiri';
   const nodeMode = profile.settings?.nodeMode ?? 'mean';
   const inputHash = buildProfileInputHash(profile, ENGINE_VERSION, tzVer);
-
-  if (!opts?.bypassCache) {
-    const cached = loadCachedKundliBundle(profile.id, inputHash);
-    if (cached) return cached;
-  }
 
   const d = parseBirthDateString(profile.dateOfBirth);
   const t = parseBirthTimeString(profile.timeOfBirth);
@@ -201,10 +192,12 @@ export async function computeCoreKundli(
   const isHistoricalPre1950India =
     profile.countryCode === 'IN' && d.year < 1950 && !profile.manualUtcOffsetMinutes;
   const warnings: string[] = [];
-  if (dstStatus === 2) {
+  if (dstStatus === 2 || dstStatus === 3) {
     warnings.push('Birth time falls near an ambiguous DST fold; verify Fold 0 vs Fold 1.');
-  } else if (dstStatus === -1) {
+  } else if (dstStatus === 4) {
     warnings.push('Birth time falls in a nonexistent DST gap; shifted forward to valid wall clock.');
+  } else if (dstStatus === 6) {
+    warnings.push('Unrecognized timezone identifier; resolved via fallback offset.');
   }
   if (isHistoricalPre1950India) {
     warnings.push(
@@ -213,7 +206,7 @@ export async function computeCoreKundli(
   }
   if (ephemModeUsed === 'SEFLG_MOSEPH') {
     warnings.push(
-      'Using built-in analytical Moshier ephemeris (~0.1" Sun/Moon; few arcsec outer planets).',
+      'Using built-in analytical Moshier ephemeris (<1" planets, few arcsec Moon vs DE404; up to ~70" True Node).',
     );
   }
 
@@ -310,7 +303,6 @@ export async function computeCoreKundli(
     birthPanchanga,
   };
 
-  saveCachedKundliBundle(bundle);
   return bundle;
 }
 
@@ -331,26 +323,66 @@ export function getOrComputeVarga(
   return bundle.divisionalCharts[key];
 }
 
+export const PAYLOAD_EAGER_VARGAS: number[] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20, 24, 27, 30, 40, 45, 60,
+];
+
+/**
+ * Ensures all lazy analysis tabs and Vargas required by PredictionInputPayload
+ * are materialized on the bundle without duplicating Swiss Ephemeris calls.
+ */
+export function ensureFullPredictionBundle(
+  bundle: ComputedKundliBundle,
+  profile: KundliProfile,
+  options?: {
+    vargaScope?: 'd1_to_d16_plus_classical' | 'all_d1_to_d60';
+    varshaphalYear?: number;
+  },
+): ComputedKundliBundle {
+  ensureAnalysisSubTabComputed(bundle, 'analysis');
+  ensureAnalysisSubTabComputed(bundle, 'shadbala');
+  ensureAnalysisSubTabComputed(bundle, 'akv');
+  ensureAnalysisSubTabComputed(bundle, 'aspects');
+  ensureAnalysisSubTabComputed(bundle, 'kp');
+
+  const vargasToBuild =
+    options?.vargaScope === 'all_d1_to_d60'
+      ? Array.from({ length: 60 }, (_, idx) => idx + 1)
+      : PAYLOAD_EAGER_VARGAS;
+  for (const vNum of vargasToBuild) {
+    getOrComputeVarga(bundle, vNum, 'classical');
+  }
+
+  if (options?.varshaphalYear) {
+    const birth = parseBirthDateString(profile.dateOfBirth);
+    if (
+      options.varshaphalYear >= birth.year &&
+      (!bundle.varshaphal ||
+        bundle.varshaphal.solarReturnYear !== options.varshaphalYear)
+    ) {
+      computeBundleVarshaphal(bundle, profile, options.varshaphalYear);
+    }
+  }
+  return bundle;
+}
+
 export function ensureAnalysisSubTabComputed(
   bundle: ComputedKundliBundle,
   subTab: AnalysisSubTab,
 ): ComputedKundliBundle {
-  let mutated = false;
-
   if ((subTab === 'shadbala' || subTab === 'analysis') && !bundle.shadbala) {
     const res = computeShadbalaAndBhavaBala({
       planets: bundle.planets,
       lagnaLon: bundle.lagnaLon,
       bhavaCusps: bundle.bhavaCusps,
       jdUt1: bundle.timeMeta.jdUt1,
-      sunriseJd: 0,
-      sunsetJd: 0,
+      sunriseJd: bundle.birthPanchanga.sunriseJd ?? Number.NaN,
+      sunsetJd: bundle.birthPanchanga.sunsetJd ?? Number.NaN,
       ayanamsaDeg: bundle.timeMeta.ayanamsaDeg,
       offsetMin: bundle.timeMeta.tzOffsetMin,
     });
     bundle.shadbala = res.shadbala;
     bundle.bhavaBala = res.bhavaBala;
-    mutated = true;
   }
 
   if (subTab === 'analysis' && !bundle.yogasAndDoshas) {
@@ -358,7 +390,6 @@ export function ensureAnalysisSubTabComputed(
       bundle.planets,
       bundle.lagnaSignIndex,
     );
-    mutated = true;
   }
 
   if (subTab === 'akv' && !bundle.ashtakavarga) {
@@ -366,22 +397,16 @@ export function ensureAnalysisSubTabComputed(
       bundle.planets,
       bundle.lagnaSignIndex,
     );
-    mutated = true;
   }
 
   if (subTab === 'aspects' && !bundle.aspects) {
     bundle.aspects = computeAllAspects(bundle.planets, bundle.lagnaSignIndex);
-    mutated = true;
   }
 
   if (subTab === 'kp' && !bundle.kp) {
     bundle.kp = computeKpTable(bundle.bhavaCusps, bundle.planets);
-    mutated = true;
   }
 
-  if (mutated) {
-    saveCachedKundliBundle(bundle);
-  }
   return bundle;
 }
 
@@ -403,8 +428,8 @@ export function computeBundleVarshaphal(
     latitude: profile.latitude,
     longitude: profile.longitude,
     offsetMin: bundle.timeMeta.tzOffsetMin,
+    ianaTimezone: profile.timezone,
   });
-  saveCachedKundliBundle(bundle);
   return bundle;
 }
 
@@ -416,8 +441,12 @@ export async function computeTodayPanchanga(params: {
   ayanamsa: AyanamsaSystem;
   nodeMode: NodeMode;
   nowDate?: Date;
+  sunriseFlags?: number;
+  polarMode?: 'legacy' | 'explicit';
 }): Promise<ComputedPanchanga> {
   const now = params.nowDate ?? new Date();
+  const sunriseFlags = params.sunriseFlags ?? 768;
+  const polarMode = params.polarMode ?? 'legacy';
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth() + 1;
   const d = now.getUTCDate();
@@ -442,8 +471,8 @@ export async function computeTodayPanchanga(params: {
     altitudeMeters: 0,
     ayanamsa: params.ayanamsa,
     nodeMode: params.nodeMode,
-    houseSystem: 80,
-    sunriseFlags: 768,
+    houseSystem: 87, // 'W' Whole Sign avoids Placidus undefined failures at polar latitudes
+    sunriseFlags,
     ephemModeReq: 1,
     includeSensitivityScan: false,
   });
@@ -466,8 +495,8 @@ export async function computeTodayPanchanga(params: {
     altitudeMeters: 0,
     ayanamsa: params.ayanamsa,
     nodeMode: params.nodeMode,
-    houseSystem: 80,
-    sunriseFlags: 768,
+    houseSystem: 87, // 'W' Whole Sign avoids Placidus undefined failures at polar latitudes
+    sunriseFlags,
     ephemModeReq: 1,
     includeSensitivityScan: false,
   });
@@ -487,6 +516,7 @@ export async function computeTodayPanchanga(params: {
     moonriseJd: arr[80],
     moonsetJd: arr[81],
     crossingJds: crossings,
+    polarMode,
   });
 }
 
@@ -522,7 +552,7 @@ export async function computeMinimalMilanChartData(
     opts?.cachedBundle && opts.cachedBundle.inputHash === inputHash
       ? opts.cachedBundle
       : null;
-  const cached = memCached ?? loadCachedKundliBundle(profile.id, inputHash);
+  const cached = memCached;
   if (cached) {
     const activeMd = cached.vimshottariTree.find(n => n.active);
     return {

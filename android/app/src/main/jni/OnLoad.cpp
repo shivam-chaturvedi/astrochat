@@ -17,7 +17,7 @@
 #endif
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_astrochat_MainApplication_nativeSetDataDir(JNIEnv* env, jobject /* thiz */, jstring jpath) {
+Java_com_astrochat_kundli_MainApplication_nativeSetDataDir(JNIEnv* env, jobject /* thiz */, jstring jpath) {
   if (!jpath) return;
   const char* chars = env->GetStringUTFChars(jpath, nullptr);
   if (chars) {

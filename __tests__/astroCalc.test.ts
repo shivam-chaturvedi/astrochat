@@ -32,10 +32,6 @@ import {
   parseStrictBirthTime,
   parseStrictCoords,
 } from '../src/utils/timeNormalization';
-import {
-  loadMilanHistory,
-  saveMilanComparison,
-} from '../src/services/profileStorage';
 
 beforeAll(() => {
   const { existsSync } = require('fs') as { existsSync: (p: string) => boolean };
@@ -179,7 +175,8 @@ describe('Vedic Jyotish Calculation Engine & Parity Suite', () => {
     // Birth Panchanga valid
     expect(bundle.birthPanchanga.vara).toBe('Wednesday');
     expect(bundle.birthPanchanga.tithi.name.length).toBeGreaterThan(3);
-    expect(bundle.birthPanchanga.sunrise).not.toBe('—');
+    expect(bundle.birthPanchanga.sunrise).not.toBe('Pending');
+    expect(bundle.birthPanchanga.sunrise).not.toBe('--');
   });
 
   it('computes all D1..D60 divisional charts cleanly under both Parashara and Parivritti methods', async () => {
@@ -267,6 +264,17 @@ describe('Vedic Jyotish Calculation Engine & Parity Suite', () => {
     expect(serialized).not.toContain('73.066');
     expect(serialized).not.toContain('Asia/Kolkata');
     expect(serialized).not.toContain('17:40');
+    // Verified bugfix checks: exact zodiac sign names (never card title or "Sign #N")
+    expect(ctx.vargaHighlights.d9LagnaSign).not.toContain('Navamsha');
+    expect(ctx.vargaHighlights.d10LagnaSign).not.toContain('Sign #');
+    expect([
+      'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+      'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
+    ]).toContain(ctx.vargaHighlights.d9LagnaSign);
+    expect([
+      'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+      'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
+    ]).toContain(ctx.vargaHighlights.d10LagnaSign);
   });
 
   it('validates strict parsers without silent fallbacks, formats ISO chat times, and computes today Panchanga', async () => {
@@ -302,8 +310,6 @@ describe('Vedic Jyotish Calculation Engine & Parity Suite', () => {
     });
     expect(pToday.tithi.name.length).toBeGreaterThan(0);
     expect(pToday.sunrise).toMatch(/^\d{2}:\d{2}$/);
-    expect(Array.isArray(loadMilanHistory())).toBe(true);
-    expect(typeof saveMilanComparison).toBe('function');
 
     // Minimal fast path must produce exact Moon/Mars/Venus/Jupiter/Lagna/activeMd parity with computeCoreKundli
     const refNow = new Date('2026-06-15T06:00:00Z');

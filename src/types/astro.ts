@@ -15,10 +15,12 @@ export type NodeMode = 'mean' | 'true';
 export type BirthTimeConfidence = 'exact' | '5m' | '15m' | 'unknown';
 export type VargaMethod = 'classical' | 'parivritti';
 
+export type HouseSystem = 'whole_sign' | 'bhava_chalit';
+
 export interface CalculationSettings {
   ayanamsa: AyanamsaSystem;
   nodeMode: NodeMode;
-  houseSystem: 'whole_sign' | 'bhava_chalit';
+  houseSystem: HouseSystem;
 }
 
 export interface BirthPlace {
@@ -71,7 +73,7 @@ export interface TimeSensitivityMeta {
   deltaTSec: number;
   ayanamsaDeg: number;
   tzOffsetMin: number;
-  dstStatus: -1 | 0 | 1 | 2;
+  dstStatus: -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6;
   ephemModeUsed: 'SEFLG_SWIEPH' | 'SEFLG_MOSEPH';
   utcISO: string;
   tzdataVersion: string;
@@ -132,6 +134,7 @@ export interface DivisionalChartPlanet {
   house: number;
   degree: number;
   minute: number;
+  degInSignFloat?: number;
   isRetrograde: boolean;
   isCombust: boolean;
 }
@@ -146,6 +149,7 @@ export interface ComputedDivisionalChart {
   ascSignIndex: number;
   ascDegree: number;
   ascMinute: number;
+  ascDegInSignFloat?: number;
   ascDms: string;
   planets: DivisionalChartPlanet[];
 }
@@ -199,6 +203,10 @@ export interface ComputedPanchanga {
   gulika: string;
   abhijitMuhurta: string;
   lunarPhasePct: number;
+  sunriseJd?: number;
+  sunsetJd?: number;
+  nextSunriseJd?: number;
+  solarDayStatus?: 'astronomical' | 'polar_midnight_sun' | 'polar_night';
 }
 
 export interface ShadbalaEntry {
@@ -232,6 +240,7 @@ export interface BhavaBalaEntry {
 
 export interface AshtakavargaMatrix {
   bav: Record<string, number[]>; // 7 planets (Su..Sa) -> 12 sign counts
+  bavDonorMasks?: Record<string, number[]>; // 7 planets (Su..Sa) -> 12 sign 8-bit donor masks (KAKSHYA_LORDS bit 0..7)
   sav: number[]; // 12 house/sign totals, sum strictly == 337
   savByHouse: number[]; // ordered H1..H12 from natal Lagna
   trikonaReduced: Record<string, number[]>;
@@ -310,6 +319,13 @@ export interface GocharaTransitEntry {
   isRetrograde: boolean;
   vedhaFromSignIndex: number | null;
   vedhaBlocked: boolean;
+  vipareetaRelief?: boolean;
+  vipareetaFromSignIndex?: number | null;
+  bavBindus?: number;
+  kakshyaIndex?: number;
+  kakshyaLord?: string;
+  kakshyaBinduPresent?: boolean;
+  netEffect?: -1 | 0 | 1;
   effectTone: TagTone;
   summary: string;
 }
@@ -323,22 +339,38 @@ export interface GocharaReport {
     summary: string;
     saturnSign: string;
   };
+  saturnPhase?: {
+    kind:
+      | 'sade_sati_rising'
+      | 'sade_sati_peak'
+      | 'sade_sati_setting'
+      | 'ashtama_shani'
+      | 'ardhashtama_shani'
+      | 'none';
+    houseFromMoon: number;
+    saturnSign: string;
+    summary: string;
+  };
   tarabala: {
     dayNakshatra: string;
     taraNumber: number;
     taraName: string;
     favorable: boolean;
+    status?: 'supportive' | 'mixed' | 'adverse';
   };
   chandrabala: {
     transitMoonSign: string;
     houseFromNatalMoon: number;
     favorable: boolean;
+    isChandrashtama?: boolean;
   };
   upcomingIngresses: DashaTransitionItem[];
+  upcomingStations?: DashaTransitionItem[];
 }
 
 export interface VarshaphalReport {
   solarReturnYear: number;
+  solarReturnJd?: number;
   solarReturnIso: string;
   varshaLagnaSign: string;
   munthaSign: string;
@@ -403,7 +435,6 @@ export interface MilanMatchSettings {
   bhakootStrictD9: boolean;
   nadiLenientPada: boolean;
   includeHouse2InKuja: boolean;
-  streeDeerghaThreshold: 7 | 10 | 13;
 }
 
 export interface AshtakootaItem {
@@ -524,13 +555,6 @@ export interface MilanComparisonResult {
     sub: string;
     icon: 'triangle-alert' | 'info';
   }>;
-}
-
-export interface MilanHistoryEntry {
-  schemaVersion: number;
-  cacheKey: string;
-  result: MilanComparisonResult;
-  savedAtIso: string;
 }
 
 export interface ChatMessage {

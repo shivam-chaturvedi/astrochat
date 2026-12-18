@@ -3,6 +3,7 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { RADII, TYPOGRAPHY } from '../theme/tokens';
 import { TagTone } from '../types/astro';
+import { normalizeDisplayText } from '../utils/textNormalizer';
 
 interface TagBadgeProps {
   label: string;
@@ -37,7 +38,9 @@ export const TagBadge = React.memo(function TagBadge({
 
   return (
     <View style={[styles.tag, { backgroundColor: bg }, style]}>
-      <Text style={[TYPOGRAPHY.tag, { color: fg }]}>{label}</Text>
+      <Text style={[TYPOGRAPHY.tag, { color: fg }]}>
+        {normalizeDisplayText(label)}
+      </Text>
     </View>
   );
 });

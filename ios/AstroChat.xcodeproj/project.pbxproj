@@ -12,6 +12,22 @@
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		A10000012E00000100000001 /* AstroTurboModuleDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = B10000012E00000100000001 /* AstroTurboModuleDelegate.mm */; };
+		A10000022E00000100000002 /* AstroEngineCore.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B10000022E00000100000002 /* AstroEngineCore.cpp */; settings = {COMPILER_FLAGS = "-ffp-contract=off"; }; };
+		A10000032E00000100000003 /* NativeAstroEngineModule.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B10000032E00000100000003 /* NativeAstroEngineModule.cpp */; settings = {COMPILER_FLAGS = "-ffp-contract=off"; }; };
+		A10000042E00000100000004 /* NativePaths.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B10000042E00000100000004 /* NativePaths.cpp */; settings = {COMPILER_FLAGS = "-ffp-contract=off"; }; };
+		A10000052E00000100000005 /* TzResolver.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B10000052E00000100000005 /* TzResolver.cpp */; settings = {COMPILER_FLAGS = "-ffp-contract=off"; }; };
+		A10000062E00000100000006 /* sqlite3.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000062E00000100000006 /* sqlite3.c */; settings = {COMPILER_FLAGS = "-DSQLITE_ENABLE_FTS5=1 -DSQLITE_THREADSAFE=1 -O2 -ffp-contract=off"; }; };
+		A10000072E00000100000007 /* swecl.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000072E00000100000007 /* swecl.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A10000082E00000100000008 /* swedate.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000082E00000100000008 /* swedate.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A10000092E00000100000009 /* swehel.c in Sources */ = {isa = PBXBuildFile; fileRef = B10000092E00000100000009 /* swehel.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A100000A2E0000010000000A /* swehouse.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000A2E0000010000000A /* swehouse.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A100000B2E0000010000000B /* swejpl.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000B2E0000010000000B /* swejpl.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A100000C2E0000010000000C /* swemmoon.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000C2E0000010000000C /* swemmoon.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A100000D2E0000010000000D /* swemplan.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000D2E0000010000000D /* swemplan.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A100000E2E0000010000000E /* sweph.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000E2E0000010000000E /* sweph.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A100000F2E0000010000000F /* swephlib.c in Sources */ = {isa = PBXBuildFile; fileRef = B100000F2E0000010000000F /* swephlib.c */; settings = {COMPILER_FLAGS = "-O2 -ffp-contract=off"; }; };
+		A10000102E00000100000010 /* astro_places.sqlite.gz in Resources */ = {isa = PBXBuildFile; fileRef = B10000102E00000100000010 /* astro_places.sqlite.gz */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,6 +42,24 @@
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = AstroChat/SceneDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = AstroChat/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		B10000002E00000100000000 /* AstroChat-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "AstroChat-Bridging-Header.h"; path = "AstroChat/AstroChat-Bridging-Header.h"; sourceTree = "<group>"; };
+		B10000002E0000010000000F /* AstroTurboModuleDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = AstroTurboModuleDelegate.h; path = AstroChat/AstroTurboModuleDelegate.h; sourceTree = "<group>"; };
+		B10000012E00000100000001 /* AstroTurboModuleDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = AstroTurboModuleDelegate.mm; path = AstroChat/AstroTurboModuleDelegate.mm; sourceTree = "<group>"; };
+		B10000022E00000100000002 /* AstroEngineCore.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = AstroEngineCore.cpp; path = ../cpp/AstroEngineCore.cpp; sourceTree = SOURCE_ROOT; };
+		B10000032E00000100000003 /* NativeAstroEngineModule.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = NativeAstroEngineModule.cpp; path = ../cpp/NativeAstroEngineModule.cpp; sourceTree = SOURCE_ROOT; };
+		B10000042E00000100000004 /* NativePaths.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = NativePaths.cpp; path = ../cpp/NativePaths.cpp; sourceTree = SOURCE_ROOT; };
+		B10000052E00000100000005 /* TzResolver.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = TzResolver.cpp; path = ../cpp/TzResolver.cpp; sourceTree = SOURCE_ROOT; };
+		B10000062E00000100000006 /* sqlite3.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = sqlite3.c; path = ../cpp/sqlite/sqlite3.c; sourceTree = SOURCE_ROOT; };
+		B10000072E00000100000007 /* swecl.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = swecl.c; path = ../cpp/libswe/swecl.c; sourceTree = SOURCE_ROOT; };
+		B10000082E00000100000008 /* swedate.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = swedate.c; path = ../cpp/libswe/swedate.c; sourceTree = SOURCE_ROOT; };
+		B10000092E00000100000009 /* swehel.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = swehel.c; path = ../cpp/libswe/swehel.c; sourceTree = SOURCE_ROOT; };
+		B100000A2E0000010000000A /* swehouse.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = swehouse.c; path = ../cpp/libswe/swehouse.c; sourceTree = SOURCE_ROOT; };
+		B100000B2E0000010000000B /* swejpl.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = swejpl.c; path = ../cpp/libswe/swejpl.c; sourceTree = SOURCE_ROOT; };
+		B100000C2E0000010000000C /* swemmoon.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = swemmoon.c; path = ../cpp/libswe/swemmoon.c; sourceTree = SOURCE_ROOT; };
+		B100000D2E0000010000000D /* swemplan.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = swemplan.c; path = ../cpp/libswe/swemplan.c; sourceTree = SOURCE_ROOT; };
+		B100000E2E0000010000000E /* sweph.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = sweph.c; path = ../cpp/libswe/sweph.c; sourceTree = SOURCE_ROOT; };
+		B100000F2E0000010000000F /* swephlib.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = swephlib.c; path = ../cpp/libswe/swephlib.c; sourceTree = SOURCE_ROOT; };
+		B10000102E00000100000010 /* astro_places.sqlite.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; name = astro_places.sqlite.gz; path = ../android/app/src/main/assets/db/astro_places.sqlite.gz; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -46,9 +80,27 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				761780EE2CA45674006654EF /* SceneDelegate.swift */,
+				B10000002E00000100000000 /* AstroChat-Bridging-Header.h */,
+				B10000002E0000010000000F /* AstroTurboModuleDelegate.h */,
+				B10000012E00000100000001 /* AstroTurboModuleDelegate.mm */,
+				B10000022E00000100000002 /* AstroEngineCore.cpp */,
+				B10000032E00000100000003 /* NativeAstroEngineModule.cpp */,
+				B10000042E00000100000004 /* NativePaths.cpp */,
+				B10000052E00000100000005 /* TzResolver.cpp */,
+				B10000062E00000100000006 /* sqlite3.c */,
+				B10000072E00000100000007 /* swecl.c */,
+				B10000082E00000100000008 /* swedate.c */,
+				B10000092E00000100000009 /* swehel.c */,
+				B100000A2E0000010000000A /* swehouse.c */,
+				B100000B2E0000010000000B /* swejpl.c */,
+				B100000C2E0000010000000C /* swemmoon.c */,
+				B100000D2E0000010000000D /* swemplan.c */,
+				B100000E2E0000010000000E /* sweph.c */,
+				B100000F2E0000010000000F /* swephlib.c */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
+				B10000102E00000100000010 /* astro_places.sqlite.gz */,
 			);
 			name = AstroChat;
 			sourceTree = "<group>";
@@ -162,6 +214,7 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				A10000102E00000100000010 /* astro_places.sqlite.gz in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -249,6 +302,21 @@
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */,
+				A10000012E00000100000001 /* AstroTurboModuleDelegate.mm in Sources */,
+				A10000022E00000100000002 /* AstroEngineCore.cpp in Sources */,
+				A10000032E00000100000003 /* NativeAstroEngineModule.cpp in Sources */,
+				A10000042E00000100000004 /* NativePaths.cpp in Sources */,
+				A10000052E00000100000005 /* TzResolver.cpp in Sources */,
+				A10000062E00000100000006 /* sqlite3.c in Sources */,
+				A10000072E00000100000007 /* swecl.c in Sources */,
+				A10000082E00000100000008 /* swedate.c in Sources */,
+				A10000092E00000100000009 /* swehel.c in Sources */,
+				A100000A2E0000010000000A /* swehouse.c in Sources */,
+				A100000B2E0000010000000B /* swejpl.c in Sources */,
+				A100000C2E0000010000000C /* swemmoon.c in Sources */,
+				A100000D2E0000010000000D /* swemplan.c in Sources */,
+				A100000E2E0000010000000E /* sweph.c in Sources */,
+				A100000F2E0000010000000F /* swephlib.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -263,6 +331,14 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_BITCODE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../cpp",
+					"$(SRCROOT)/../cpp/libswe",
+					"$(SRCROOT)/../cpp/sqlite",
+					"$(PODS_ROOT)/Headers/Public",
+					"$(SRCROOT)/build/generated/ios",
+				);
 				INFOPLIST_FILE = AstroChat/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -274,10 +350,12 @@
 					"$(inherited)",
 					"-ObjC",
 					"-lc++",
+					"-lz",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.astrochat";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.astrochat.kundli";
 				PRODUCT_NAME = AstroChat;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "AstroChat/AstroChat-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -292,6 +370,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../cpp",
+					"$(SRCROOT)/../cpp/libswe",
+					"$(SRCROOT)/../cpp/sqlite",
+					"$(PODS_ROOT)/Headers/Public",
+					"$(SRCROOT)/build/generated/ios",
+				);
 				INFOPLIST_FILE = AstroChat/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -303,10 +389,12 @@
 					"$(inherited)",
 					"-ObjC",
 					"-lc++",
+					"-lz",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.astrochat";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.astrochat.kundli";
 				PRODUCT_NAME = AstroChat;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_OBJC_BRIDGING_HEADER = "AstroChat/AstroChat-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VERSIONING_SYSTEM = "apple-generic";

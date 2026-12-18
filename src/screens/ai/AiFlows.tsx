@@ -17,11 +17,12 @@ import { useAppState } from '../../state/AppStateContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { SPACING, TYPOGRAPHY } from '../../theme/tokens';
 import { AiStackParamList, RootTabParamList } from '../../types/navigation';
+import { AiChatScreen } from './AiChatScreen';
 
 export function AiEntryScreen({
   navigation,
 }: NativeStackScreenProps<AiStackParamList, 'AiEntry'>) {
-  const { profiles } = useAppState();
+  const { profiles, activeProfile } = useAppState();
   const tabNav = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
 
   if (profiles.length === 0) {
@@ -31,7 +32,7 @@ export function AiEntryScreen({
         <EmptyState
           icon="user-round"
           title="Create a Kundli first"
-          description="Chart insights and chat answers are grounded in your saved Swiss Ephemeris profile."
+          description="Chart insights and chat answers are grounded in your saved Kundli profile."
           action={
             <ActionButton
               title="Create Kundli"
@@ -42,6 +43,11 @@ export function AiEntryScreen({
         />
       </ScreenBackground>
     );
+  }
+
+  // Option Q-AiEntry: Launch directly into active Jatak chat with inline header Jatak Switcher
+  if (activeProfile) {
+    return <AiChatScreen />;
   }
 
   return (
@@ -77,10 +83,10 @@ function AiPickProfileContent({ onOpenChat }: { onOpenChat: () => void }) {
           <View style={styles.pickHeader}>
             <Orb size={56} />
             <Text style={[TYPOGRAPHY.h1, styles.mt12, { color: colors.text }]}>
-              Choose chart to inspect
+              Choose chart to consult
             </Text>
             <Text style={[TYPOGRAPHY.sub, { color: colors.muted, marginTop: 4 }]}>
-              Select a chart to inspect PII-free telemetry
+              Select a Kundli for offline Parashari prediction chat
             </Text>
           </View>
         }

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { RADII, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { normalizeDisplayText } from '../utils/textNormalizer';
 import { AppIcon } from './AppIcon';
 
 interface ToastBannerProps {
@@ -35,7 +36,7 @@ export function ToastBanner({ message }: ToastBannerProps) {
       >
         <AppIcon name="check" size={14} color={colors.accent} />
         <Text style={[TYPOGRAPHY.sub, { color: colors.text, fontWeight: '600' }]}>
-          {message}
+          {normalizeDisplayText(message)}
         </Text>
       </View>
     </View>

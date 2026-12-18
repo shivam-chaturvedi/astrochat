@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, {
   DateTimePickerAndroid,
-  DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import { useTheme } from '../theme/ThemeContext';
 import { SPACING, TYPOGRAPHY } from '../theme/tokens';
@@ -47,8 +46,8 @@ export function useNativeDateTimePicker() {
           mode: 'date',
           maximumDate: new Date(2035, 11, 31),
           minimumDate: new Date(1900, 0, 1),
-          onChange: (event: DateTimePickerEvent, selected?: Date) => {
-            if (event.type === 'set' && selected) {
+          onValueChange: (_event, selected?: Date) => {
+            if (selected) {
               onConfirm(formatDateToDisplay(selected));
             }
           },
@@ -76,8 +75,8 @@ export function useNativeDateTimePicker() {
           value: initial,
           mode: 'time',
           is24Hour: true,
-          onChange: (event: DateTimePickerEvent, selected?: Date) => {
-            if (event.type === 'set' && selected) {
+          onValueChange: (_event, selected?: Date) => {
+            if (selected) {
               onConfirm(formatTimeToDisplay(selected));
             }
           },
@@ -112,7 +111,7 @@ export function useNativeDateTimePicker() {
           themeVariant={themeMode}
           maximumDate={iosState.mode === 'date' ? new Date(2035, 11, 31) : undefined}
           minimumDate={iosState.mode === 'date' ? new Date(1900, 0, 1) : undefined}
-          onChange={(_event, selected) => {
+          onValueChange={(_event, selected) => {
             if (selected) {
               setIosState(prev => ({ ...prev, value: selected }));
             }

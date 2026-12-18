@@ -164,4 +164,42 @@ ResolvedTime resolveWallClockTime(
   return res;
 }
 
+ResolvedLocalTime resolveUtcToLocal(int64_t utcEpochSec, const std::string& ianaTimezone) {
+  ResolvedLocalTime res{};
+  res.utcEpochSec = utcEpochSec;
+  res.tzdataVersion = astro_tz::kTzdataVersion;
+  res.isFallback = false;
+
+  std::string lookupName = ianaTimezone;
+  if (lookupName == "Asia/Calcutta") lookupName = "Asia/Kolkata";
+  const auto* zone = lookupName.empty() ? nullptr : findZone(lookupName);
+
+  if (!zone || zone->count == 0) {
+    res.offsetSec = 19800; // +05:30 fallback only flagged via isFallback & FALLBACK_OFFSET
+    res.dstStatus = DstStatus::FALLBACK_OFFSET;
+    res.isFallback = true;
+    res.zoneRule = formatOffsetLabel(res.offsetSec, lookupName.empty() ? "UNKNOWN" : lookupName.c_str());
+    epochSecToCivil(utcEpochSec + static_cast<int64_t>(res.offsetSec), res.year, res.month, res.day, res.hour, res.minute, res.second);
+    return res;
+  }
+
+  const astro_tz::TzTransition* trs = &astro_tz::kTzTransitions[zone->offset];
+  const uint32_t count = zone->count;
+
+  // Binary search first transition strictly > utcEpochSec; step back 1 for active rule
+  const astro_tz::TzTransition* it = std::upper_bound(
+      trs,
+      trs + count,
+      utcEpochSec,
+      [](int64_t targetUtc, const astro_tz::TzTransition& tr) { return targetUtc < tr.utcEpochSec; });
+
+  size_t idx = (it == trs) ? 0 : static_cast<size_t>((it - trs) - 1);
+  const auto& tr = trs[idx];
+  res.offsetSec = tr.offsetSec;
+  res.dstStatus = tr.isDst ? DstStatus::DST : DstStatus::STANDARD;
+  res.zoneRule = formatOffsetLabel(tr.offsetSec, lookupName.c_str());
+  epochSecToCivil(utcEpochSec + static_cast<int64_t>(tr.offsetSec), res.year, res.month, res.day, res.hour, res.minute, res.second);
+  return res;
+}
+
 } // namespace astro

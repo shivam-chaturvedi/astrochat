@@ -70,7 +70,62 @@ export interface Spec extends TurboModule {
     countryBias: string,
     limit: number,
   ): NativePlaceHit[];
-  execUserSql(op: string, key: string, payload: string): string;
+  // Returns [year, month, day, hour, minute, second, offsetMinutes, dstStatus, utcEpochSec]
+  resolveUtcToLocalSync(utcEpochSec: number, ianaTimezone: string): number[];
+  // Returns [utcEpochSec, jdUt1, jdTt, offsetMinutes, dstStatus]
+  resolveWallClockToUtcSync(
+    year: number,
+    month: number,
+    day: number,
+    hour: number,
+    minute: number,
+    second: number,
+    ianaTimezone: string,
+    dstFold: number,
+  ): number[];
+  // Returns [M_d_jdUt1, M_next_jdUt1, sr_d_jdUt1, ss_d_jdUt1, B_d_jdUt1, B_next_jdUt1, statusCode]
+  computeVedicDayBoundsSync(
+    year: number,
+    month: number,
+    day: number,
+    ianaTimezone: string,
+    latitude: number,
+    longitude: number,
+    sunriseFlags: number,
+  ): number[];
+  // Guarded SQLite primitives for astro_user.sqlite (called exclusively by src/db/client.ts)
+  dbQuickCheckSync(): string;
+  dbQuarantineCorruptSync(): string;
+  dbPruneQuarantineFilesSync(maxAgeDays: number, maxCount: number): void;
+  dbBeginTxSync(): string;
+  dbCommitTxSync(txToken: string): string;
+  dbRollbackTxSync(txToken: string): string;
+  dbQuerySync(sql: string, paramsJson: string, txToken: string): string;
+  dbExecSync(sql: string, paramsJson: string, txToken: string): string;
+  dbExecTransactionBatchSync(opsJson: string): string;
+  dbExecScriptSync(sqlScript: string, txToken: string): string;
+  dbPurgeAllFilesSync(): string;
+  resolveTimePreviewSync(
+    year: number,
+    month: number,
+    day: number,
+    hour: number,
+    minute: number,
+    second: number,
+    ianaTimezone: string,
+    hasManualOffset: boolean,
+    manualOffsetMinutes: number,
+    dstFold: number,
+  ): number[];
+  computeVargaLagnaMarginsSync(
+    jdUt1: number,
+    ayanamsaCode: number,
+    latitude: number,
+    longitude: number,
+    houseSystem: number,
+    vargaNumbers: number[],
+  ): number[];
+  checkLocalModelFileSync(filename: string): string;
 }
 
 export default TurboModuleRegistry.get<Spec>('NativeAstroEngine');

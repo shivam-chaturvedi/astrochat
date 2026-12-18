@@ -10,6 +10,7 @@ import { FormField } from '../../components/FormField';
 import { GlassCard } from '../../components/GlassCard';
 import { IconBox, ListRow } from '../../components/ListRow';
 import { ScreenBackground } from '../../components/ScreenBackground';
+import { LocationSearchSkeleton } from '../../components/skeletons/ScreenSkeletons';
 import { searchPlaces } from '../../services/nativeEngine';
 import { useAppState } from '../../state/AppStateContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -29,7 +30,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   const { target } = route.params;
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { engineMeta, applyLocationSelection, showToast } = useAppState();
+  const { engineReady, engineMeta, applyLocationSelection, showToast } = useAppState();
   const [query, setQuery] = useState('');
   const [showManual, setShowManual] = useState(false);
   const [manualCity, setManualCity] = useState('');
@@ -109,9 +110,9 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         ]}
       >
         <FormField
-          label="Birthplace (Offline GeoNames Atlas)"
+          label="Birthplace"
           value={query}
-          placeholder="Search city, town, tehsil, or village (e.g. Jaipur)"
+          placeholder="Search city, town, or village (e.g. Jaipur)"
           icon="search"
           onChangeText={setQuery}
           autoFocus={!showManual}
@@ -120,7 +121,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
 
         <View style={styles.metaBar}>
           <Text style={[TYPOGRAPHY.sub, { color: colors.muted }]}>
-            {`${engineMeta.placesCount.toLocaleString()} offline places indexed`}
+            {`${engineMeta.placesCount.toLocaleString()} places available offline`}
           </Text>
           <Pressable onPress={() => setShowManual(v => !v)} hitSlop={8}>
             <Text style={[TYPOGRAPHY.sub, { color: colors.accent, fontWeight: '600' }]}>
@@ -129,7 +130,9 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           </Pressable>
         </View>
 
-        {showManual ? (
+        {!engineReady && !showManual ? (
+          <LocationSearchSkeleton />
+        ) : showManual ? (
           <GlassCard padded>
             <FormField
               label="Place / Village Name"
@@ -168,7 +171,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
               </View>
             </View>
             <FormField
-              label="IANA Timezone"
+              label="Timezone"
               value={manualTz}
               placeholder="Asia/Kolkata"
               icon="clock"
@@ -188,14 +191,14 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         ) : query.trim().length < 2 ? (
           <EmptyState
             icon="search"
-            title="Search offline GeoNames atlas"
-            description="Type at least 2 characters of a city, town, tehsil, or village name, or tap 'Enter coordinates' above."
+            title="Search for a birthplace"
+            description="Type at least 2 characters of a city, town, or village name, or tap 'Enter coordinates' above."
           />
         ) : results.length === 0 ? (
           <EmptyState
             icon="map-pin"
-            title="No matching place in offline atlas"
-            description="Try a nearby district town or tap 'Enter coordinates' above."
+            title="No matching place found"
+            description="Try a nearby town or tap 'Enter coordinates' above."
           />
         ) : (
           <GlassCard style={styles.listCard}>

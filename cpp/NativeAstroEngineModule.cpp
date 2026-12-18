@@ -20,6 +20,10 @@ jsi::Array vectorToJsiArray(jsi::Runtime& rt, const std::vector<double>& vec) {
 NativeAstroEngineModule::NativeAstroEngineModule(std::shared_ptr<CallInvoker> jsInvoker)
     : NativeAstroEngineCxxSpec(std::move(jsInvoker)) {}
 
+NativeAstroEngineModule::~NativeAstroEngineModule() {
+  astro::rollbackOrphanedUserTx();
+}
+
 jsi::Value NativeAstroEngineModule::initEngine(jsi::Runtime& rt, jsi::String epheDir, jsi::String dbDir) {
   auto promise = std::make_shared<AsyncPromise<jsi::Object>>(rt, jsInvoker_);
   std::string eDir = epheDir.utf8(rt);
@@ -91,13 +95,17 @@ jsi::Array NativeAstroEngineModule::computeInstantSync(
     double nodeMode,
     double latitude,
     double longitude) {
-  auto vec = astro::computeInstantProbe(
-      jdUt1,
-      static_cast<int>(ayanamsaCode),
-      static_cast<int>(nodeMode),
-      latitude,
-      longitude);
-  return vectorToJsiArray(rt, vec);
+  try {
+    auto vec = astro::computeInstantProbe(
+        jdUt1,
+        static_cast<int>(ayanamsaCode),
+        static_cast<int>(nodeMode),
+        latitude,
+        longitude);
+    return vectorToJsiArray(rt, vec);
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
 }
 
 jsi::Value NativeAstroEngineModule::computeTransitScanBatchAsync(
@@ -161,13 +169,249 @@ jsi::Array NativeAstroEngineModule::searchPlacesSync(
   return arr;
 }
 
-jsi::String NativeAstroEngineModule::execUserSql(
+jsi::Array NativeAstroEngineModule::resolveUtcToLocalSync(
     jsi::Runtime& rt,
-    jsi::String op,
-    jsi::String key,
-    jsi::String payload) {
-  auto res = astro::execUserSqlJson(op.utf8(rt), key.utf8(rt), payload.utf8(rt));
-  return jsi::String::createFromUtf8(rt, res);
+    double utcEpochSec,
+    jsi::String ianaTimezone) {
+  try {
+    auto r = astro::resolveUtcToLocalCore(static_cast<int64_t>(utcEpochSec), ianaTimezone.utf8(rt));
+    std::vector<double> vec = {
+        static_cast<double>(r.year),
+        static_cast<double>(r.month),
+        static_cast<double>(r.day),
+        static_cast<double>(r.hour),
+        static_cast<double>(r.minute),
+        static_cast<double>(r.second),
+        static_cast<double>(r.offsetSec) / 60.0,
+        static_cast<double>(r.dstStatus),
+        static_cast<double>(r.utcEpochSec),
+    };
+    return vectorToJsiArray(rt, vec);
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::Array NativeAstroEngineModule::resolveWallClockToUtcSync(
+    jsi::Runtime& rt,
+    double year,
+    double month,
+    double day,
+    double hour,
+    double minute,
+    double second,
+    jsi::String ianaTimezone,
+    double dstFold) {
+  try {
+    auto vec = astro::resolveWallClockToUtcCore(
+        static_cast<int>(year),
+        static_cast<int>(month),
+        static_cast<int>(day),
+        static_cast<int>(hour),
+        static_cast<int>(minute),
+        static_cast<int>(second),
+        ianaTimezone.utf8(rt),
+        static_cast<int>(dstFold));
+    return vectorToJsiArray(rt, vec);
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::Array NativeAstroEngineModule::computeVedicDayBoundsSync(
+    jsi::Runtime& rt,
+    double year,
+    double month,
+    double day,
+    jsi::String ianaTimezone,
+    double latitude,
+    double longitude,
+    double sunriseFlags) {
+  try {
+    auto vec = astro::computeVedicDayBoundsCore(
+        static_cast<int>(year),
+        static_cast<int>(month),
+        static_cast<int>(day),
+        ianaTimezone.utf8(rt),
+        latitude,
+        longitude,
+        static_cast<int>(sunriseFlags));
+    return vectorToJsiArray(rt, vec);
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbQuickCheckSync(jsi::Runtime& rt) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::dbQuickCheckCore());
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbQuarantineCorruptSync(jsi::Runtime& rt) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::dbQuarantineCorruptCore());
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+void NativeAstroEngineModule::dbPruneQuarantineFilesSync(
+    jsi::Runtime& rt,
+    double maxAgeDays,
+    double maxCount) {
+  try {
+    astro::dbPruneQuarantineFilesCore(static_cast<int>(maxAgeDays), static_cast<int>(maxCount));
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbBeginTxSync(jsi::Runtime& rt) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::dbBeginTxCore());
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbCommitTxSync(jsi::Runtime& rt, jsi::String txToken) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::dbCommitTxCore(txToken.utf8(rt)));
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbRollbackTxSync(jsi::Runtime& rt, jsi::String txToken) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::dbRollbackTxCore(txToken.utf8(rt)));
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbQuerySync(
+    jsi::Runtime& rt,
+    jsi::String sql,
+    jsi::String paramsJson,
+    jsi::String txToken) {
+  try {
+    return jsi::String::createFromUtf8(
+        rt, astro::dbQueryCore(sql.utf8(rt), paramsJson.utf8(rt), txToken.utf8(rt)));
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbExecSync(
+    jsi::Runtime& rt,
+    jsi::String sql,
+    jsi::String paramsJson,
+    jsi::String txToken) {
+  try {
+    return jsi::String::createFromUtf8(
+        rt, astro::dbExecCore(sql.utf8(rt), paramsJson.utf8(rt), txToken.utf8(rt)));
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbExecTransactionBatchSync(
+    jsi::Runtime& rt,
+    jsi::String opsJson) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::dbExecTransactionBatchCore(opsJson.utf8(rt)));
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbExecScriptSync(
+    jsi::Runtime& rt,
+    jsi::String sqlScript,
+    jsi::String txToken) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::dbExecScriptCore(sqlScript.utf8(rt), txToken.utf8(rt)));
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::dbPurgeAllFilesSync(jsi::Runtime& rt) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::dbPurgeAllFilesCore());
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::Array NativeAstroEngineModule::resolveTimePreviewSync(
+    jsi::Runtime& rt,
+    double year,
+    double month,
+    double day,
+    double hour,
+    double minute,
+    double second,
+    jsi::String ianaTimezone,
+    bool hasManualOffset,
+    double manualOffsetMinutes,
+    double dstFold) {
+  try {
+    auto vec = astro::resolveTimePreviewCore(
+        static_cast<int>(year),
+        static_cast<int>(month),
+        static_cast<int>(day),
+        static_cast<int>(hour),
+        static_cast<int>(minute),
+        static_cast<int>(second),
+        ianaTimezone.utf8(rt),
+        hasManualOffset,
+        static_cast<int32_t>(manualOffsetMinutes),
+        static_cast<int>(dstFold));
+    return vectorToJsiArray(rt, vec);
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::Array NativeAstroEngineModule::computeVargaLagnaMarginsSync(
+    jsi::Runtime& rt,
+    double jdUt1,
+    double ayanamsaCode,
+    double latitude,
+    double longitude,
+    double houseSystem,
+    jsi::Array vargaNumbers) {
+  try {
+    size_t len = vargaNumbers.size(rt);
+    std::vector<int> vargas;
+    vargas.reserve(len);
+    for (size_t i = 0; i < len; ++i) {
+      vargas.push_back(static_cast<int>(vargaNumbers.getValueAtIndex(rt, i).asNumber()));
+    }
+    auto vec = astro::computeVargaLagnaMarginsCore(
+        jdUt1,
+        static_cast<int>(ayanamsaCode),
+        latitude,
+        longitude,
+        static_cast<int>(houseSystem),
+        vargas);
+    return vectorToJsiArray(rt, vec);
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
+}
+
+jsi::String NativeAstroEngineModule::checkLocalModelFileSync(jsi::Runtime& rt, jsi::String filename) {
+  try {
+    return jsi::String::createFromUtf8(rt, astro::checkLocalModelFileCore(filename.utf8(rt)));
+  } catch (const std::exception& ex) {
+    throw jsi::JSError(rt, ex.what());
+  }
 }
 
 } // namespace facebook::react

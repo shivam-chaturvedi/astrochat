@@ -4,20 +4,108 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 
 namespace {
 std::string jEsc(const std::string& s) {
   std::string out;
   out.reserve(s.size() + 8);
-  for (char c : s) {
+  for (unsigned char c : s) {
     if (c == '\\') out += "\\\\";
     else if (c == '"') out += "\\\"";
     else if (c == '\n') out += "\\n";
     else if (c == '\r') out += "\\r";
     else if (c == '\t') out += "\\t";
-    else out += c;
+    else if (c < 0x20) {
+      char buf[8];
+      std::snprintf(buf, sizeof(buf), "\\u%04x", c);
+      out += buf;
+    } else {
+      out += static_cast<char>(c);
+    }
   }
   return out;
+}
+
+std::string parseJsonStrTok(const std::string& s, size_t& i) {
+  std::string out;
+  if (i >= s.size() || s[i] != '"') return out;
+  ++i;
+  while (i < s.size()) {
+    char c = s[i++];
+    if (c == '"') return out;
+    if (c == '\\' && i < s.size()) {
+      char esc = s[i++];
+      switch (esc) {
+        case '"': out.push_back('"'); break;
+        case '\\': out.push_back('\\'); break;
+        case '/': out.push_back('/'); break;
+        case 'b': out.push_back('\b'); break;
+        case 'f': out.push_back('\f'); break;
+        case 'n': out.push_back('\n'); break;
+        case 'r': out.push_back('\r'); break;
+        case 't': out.push_back('\t'); break;
+        case 'u': {
+          if (i + 4 <= s.size()) {
+            unsigned int cp = 0;
+            for (int k = 0; k < 4; ++k) {
+              char h = s[i + k];
+              cp <<= 4;
+              if (h >= '0' && h <= '9') cp |= static_cast<unsigned int>(h - '0');
+              else if (h >= 'a' && h <= 'f') cp |= static_cast<unsigned int>(h - 'a' + 10);
+              else if (h >= 'A' && h <= 'F') cp |= static_cast<unsigned int>(h - 'A' + 10);
+            }
+            i += 4;
+            if (cp < 0x80) out.push_back(static_cast<char>(cp));
+            else if (cp < 0x800) {
+              out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+              out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+            } else {
+              out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+              out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+              out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+            }
+          }
+          break;
+        }
+        default: out.push_back(esc); break;
+      }
+    } else {
+      out.push_back(c);
+    }
+  }
+  return out;
+}
+
+std::unordered_map<std::string, std::string> parseSimpleObjLine(const std::string& s) {
+  std::unordered_map<std::string, std::string> map;
+  size_t i = 0;
+  auto skipW = [&]() {
+    while (i < s.size() && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n')) ++i;
+  };
+  skipW();
+  if (i >= s.size() || s[i] != '{') return map;
+  ++i;
+  while (i < s.size()) {
+    skipW();
+    if (i >= s.size() || s[i] == '}') break;
+    if (s[i] == ',') { ++i; continue; }
+    if (s[i] != '"') break;
+    std::string k = parseJsonStrTok(s, i);
+    skipW();
+    if (i >= s.size() || s[i] != ':') break;
+    ++i;
+    skipW();
+    if (i >= s.size()) break;
+    if (s[i] == '"') {
+      map[k] = parseJsonStrTok(s, i);
+    } else {
+      size_t start = i;
+      while (i < s.size() && s[i] != ',' && s[i] != '}') ++i;
+      map[k] = s.substr(start, i - start);
+    }
+  }
+  return map;
 }
 
 void printDoubleVec(const std::vector<double>& v) {
@@ -74,7 +162,7 @@ int main(int argc, char** argv) {
               << "  astro_cli scan <startJd> <endJd> <step> <ayan> <node> <dbDir>\n"
               << "  astro_cli panchanga <jd> <ayan> <dbDir>\n"
               << "  astro_cli search_json <dbDir> <query> [bias] [limit]\n"
-              << "  astro_cli sql <dbDir> <op> <key> [payload]\n";
+              << "  astro_cli db_worker <dbDir>\n";
     return 1;
   }
 
@@ -166,12 +254,169 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  if (cmd == "sql" && argc >= 5) {
+  if (cmd == "resolve_time_preview" && argc >= 12) {
+    try {
+      printDoubleVec(astro::resolveTimePreviewCore(
+          std::stoi(argv[2]),
+          std::stoi(argv[3]),
+          std::stoi(argv[4]),
+          std::stoi(argv[5]),
+          std::stoi(argv[6]),
+          std::stoi(argv[7]),
+          argv[8],
+          std::string(argv[9]) == "1" || std::string(argv[9]) == "true",
+          std::stoi(argv[10]),
+          std::stoi(argv[11])));
+      return 0;
+    } catch (const std::exception& ex) {
+      std::cerr << ex.what() << "\n";
+      return 2;
+    }
+  }
+
+  if (cmd == "db_worker" && argc >= 3) {
     astro::initEngineCore("", argv[2]);
-    std::string payload = argc >= 6 ? argv[5] : "";
-    auto res = astro::execUserSqlJson(argv[3], argv[4], payload);
-    std::cout << "{\"result\":\"" << jEsc(res) << "\"}\n";
+    std::string line;
+    while (std::getline(std::cin, line)) {
+      if (line.empty()) continue;
+      auto obj = parseSimpleObjLine(line);
+      std::string op = obj["op"];
+      try {
+        if (op == "quick_check") {
+          std::string res = astro::dbQuickCheckCore();
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "quarantine_corrupt") {
+          std::string res = astro::dbQuarantineCorruptCore();
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "prune_quarantine") {
+          int days = obj.count("maxAgeDays") ? std::stoi(obj["maxAgeDays"]) : 14;
+          int cnt = obj.count("maxCount") ? std::stoi(obj["maxCount"]) : 1;
+          astro::dbPruneQuarantineFilesCore(days, cnt);
+          std::cout << "{\"ok\":true}\n" << std::flush;
+        } else if (op == "begin_tx") {
+          std::string tok = astro::dbBeginTxCore();
+          std::cout << "{\"ok\":true,\"txToken\":\"" << jEsc(tok) << "\"}\n" << std::flush;
+        } else if (op == "commit_tx") {
+          std::string res = astro::dbCommitTxCore(obj["txToken"]);
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "rollback_tx") {
+          std::string res = astro::dbRollbackTxCore(obj["txToken"]);
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "query") {
+          std::string res = astro::dbQueryCore(obj["sql"], obj["paramsJson"], obj["txToken"]);
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "exec") {
+          std::string res = astro::dbExecCore(obj["sql"], obj["paramsJson"], obj["txToken"]);
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "exec_batch") {
+          std::string res = astro::dbExecTransactionBatchCore(obj["opsJson"]);
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "exec_script") {
+          std::string res = astro::dbExecScriptCore(obj["sqlScript"], obj["txToken"]);
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "purge_all") {
+          std::string res = astro::dbPurgeAllFilesCore();
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "check_model") {
+          std::string fn = obj.count("filename") ? obj["filename"] : "";
+          std::string overrideDir = obj.count("dbDir") ? obj["dbDir"] : "";
+          std::string res = astro::checkLocalModelFileCore(fn, overrideDir);
+          std::cout << "{\"ok\":true,\"raw\":" << res << "}\n" << std::flush;
+        } else if (op == "reinit") {
+          astro::initEngineCore("", obj.count("dbDir") ? obj["dbDir"] : argv[2]);
+          std::cout << "{\"ok\":true}\n" << std::flush;
+        } else if (op == "simulate_invalidate") {
+          astro::rollbackOrphanedUserTx();
+          std::cout << "{\"ok\":true}\n" << std::flush;
+        } else if (op == "set_watchdog_ttl_ms") {
+          int64_t ms = obj.count("ttlMs") ? std::stoll(obj["ttlMs"]) : 10000;
+          astro::setTxWatchdogTtlMsForTest(ms);
+          std::cout << "{\"ok\":true}\n" << std::flush;
+        } else if (op == "quit") {
+          std::cout << "{\"ok\":true}\n" << std::flush;
+          break;
+        } else {
+          std::cout << "{\"ok\":false,\"error\":\"UNKNOWN_WORKER_OP\"}\n" << std::flush;
+        }
+      } catch (const std::exception& ex) {
+        std::cout << "{\"ok\":false,\"error\":\"" << jEsc(ex.what()) << "\"}\n" << std::flush;
+      }
+    }
     return 0;
+  }
+
+  if (cmd == "varga_margins" && argc >= 9) {
+    astro::initEngineCore("", argv[8]);
+    std::vector<int> vargas;
+    std::stringstream ss(argv[7]);
+    std::string tok;
+    while (std::getline(ss, tok, ',')) {
+      if (!tok.empty()) vargas.push_back(std::stoi(tok));
+    }
+    printDoubleVec(astro::computeVargaLagnaMarginsCore(
+        std::stod(argv[2]),
+        std::stoi(argv[3]),
+        std::stod(argv[4]),
+        std::stod(argv[5]),
+        std::stoi(argv[6]),
+        vargas));
+    return 0;
+  }
+
+  if (cmd == "utc_to_local" && argc >= 4) {
+    try {
+      auto r = astro::resolveUtcToLocalCore(std::stoll(argv[2]), argv[3]);
+      printDoubleVec({
+          static_cast<double>(r.year),
+          static_cast<double>(r.month),
+          static_cast<double>(r.day),
+          static_cast<double>(r.hour),
+          static_cast<double>(r.minute),
+          static_cast<double>(r.second),
+          static_cast<double>(r.offsetSec) / 60.0,
+          static_cast<double>(r.dstStatus),
+          static_cast<double>(r.utcEpochSec),
+      });
+      return 0;
+    } catch (const std::exception& ex) {
+      std::cerr << ex.what() << "\n";
+      return 2;
+    }
+  }
+
+  if (cmd == "wall_to_utc" && argc >= 10) {
+    try {
+      printDoubleVec(astro::resolveWallClockToUtcCore(
+          std::stoi(argv[2]),
+          std::stoi(argv[3]),
+          std::stoi(argv[4]),
+          std::stoi(argv[5]),
+          std::stoi(argv[6]),
+          std::stoi(argv[7]),
+          argv[8],
+          std::stoi(argv[9])));
+      return 0;
+    } catch (const std::exception& ex) {
+      std::cerr << ex.what() << "\n";
+      return 2;
+    }
+  }
+
+  if (cmd == "day_bounds" && argc >= 9) {
+    try {
+      printDoubleVec(astro::computeVedicDayBoundsCore(
+          std::stoi(argv[2]),
+          std::stoi(argv[3]),
+          std::stoi(argv[4]),
+          argv[5],
+          std::stod(argv[6]),
+          std::stod(argv[7]),
+          std::stoi(argv[8])));
+      return 0;
+    } catch (const std::exception& ex) {
+      std::cerr << ex.what() << "\n";
+      return 2;
+    }
   }
 
   if (cmd == "search" && argc >= 4) {
@@ -227,6 +472,11 @@ int main(int argc, char** argv) {
       std::cout << "{\"lon\":" << out[14 + i * 4] << ",\"speed\":" << out[14 + i * 4 + 3] << "}";
     }
     std::cout << "]}\n";
+    return 0;
+  }
+
+  if (cmd == "check_model" && argc >= 4) {
+    std::cout << astro::checkLocalModelFileCore(argv[2], argv[3]) << "\n";
     return 0;
   }
 

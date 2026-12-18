@@ -1,6 +1,7 @@
-package com.astrochat
+package com.astrochat.kundli
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -20,16 +21,17 @@ class MainApplication : Application(), ReactApplication {
       context = applicationContext,
       packageList =
         PackageList(this).packages.apply {
-          // Autolinked packages
+          add(PlayAiDeliveryPackage())
         },
     )
   }
 
   override fun onCreate() {
     super.onCreate()
+    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+    unpackBundledAtlasIfNeeded()
     loadReactNative(this)
     SoLoader.loadLibrary("appmodules")
-    unpackBundledAtlasIfNeeded()
     nativeSetDataDir(filesDir.absolutePath)
   }
 

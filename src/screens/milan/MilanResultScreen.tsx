@@ -21,7 +21,11 @@ type Props = NativeStackScreenProps<MilanStackParamList, 'MilanResult'>;
 export function MilanResultScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { milanResult, lastMilanPerf } = useAppState();
+  const {
+    milanResult,
+    activeComparisonProfileUpdated,
+    recalculateActiveMilanWithUpdatedProfiles,
+  } = useAppState();
 
   if (!milanResult) {
     return (
@@ -63,7 +67,7 @@ export function MilanResultScreen({ navigation }: Props) {
         <GlassCard padded>
           <View style={styles.heroCenter}>
             <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
-              {`${milanResult.person1Name} (${milanResult.symmetricMode ? 'Symmetric' : milanResult.person1Role}) · ${milanResult.person2Name} (${milanResult.symmetricMode ? 'Symmetric' : milanResult.person2Role})`}
+              {`${milanResult.person1Name} (${milanResult.symmetricMode ? 'Equal partner' : milanResult.person1Role}) · ${milanResult.person2Name} (${milanResult.symmetricMode ? 'Equal partner' : milanResult.person2Role})`}
             </Text>
             <View style={styles.scoreRow}>
               <Text style={[styles.scoreBig, { color: colors.text }]}>
@@ -92,7 +96,7 @@ export function MilanResultScreen({ navigation }: Props) {
             {hasRangeSpread && range ? (
               <View style={styles.rangeBox}>
                 <TagBadge
-                  label={`Uncertainty range: ${range.minAdjusted}–${range.maxAdjusted} / 36 (${range.sensitiveKootas.join(', ')})`}
+                  label={`Uncertainty range: ${range.minAdjusted} to ${range.maxAdjusted} / 36 (${range.sensitiveKootas.join(', ')})`}
                   tone="warn"
                 />
               </View>
@@ -117,11 +121,29 @@ export function MilanResultScreen({ navigation }: Props) {
           />
           <ListRow
             lead={<IconBox name="compass" />}
-            title="Calculation Provenance"
-            sub={`Ayanamsa: ${milanResult.ayanamsa.toUpperCase()} (${milanResult.nodeMode} node) · SwissEph ${milanResult.engineVersion} · tzdata ${milanResult.tzdataVersion}${lastMilanPerf ? ` · ${lastMilanPerf.totalMs} ms (${lastMilanPerf.mode})` : ''}`}
+            title="Calculation Setup"
+            sub={`Ayanamsa: ${milanResult.ayanamsa.toUpperCase()} · Rahu/Ketu: ${milanResult.nodeMode === 'true' ? 'True' : 'Mean'} node`}
             last
           />
         </GlassCard>
+
+        {activeComparisonProfileUpdated ? (
+          <GlassCard padded>
+            <ListRow
+              lead={<IconBox name="info" />}
+              title="Profile updated"
+              sub="This saved comparison reflects the birth details stored when it was run. Recalculate to use updated profile details."
+              last
+            />
+            <ActionButton
+              title="Recalculate with Updated Profile"
+              icon="refresh-cw"
+              onPress={() => {
+                void recalculateActiveMilanWithUpdatedProfiles();
+              }}
+            />
+          </GlassCard>
+        ) : null}
 
         <SectionLabel title="Ashtakoota (36-Point System)" />
         <GlassCard>

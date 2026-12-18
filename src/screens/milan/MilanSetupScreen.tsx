@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -22,6 +21,7 @@ import { IconBox, ListRow, SectionLabel } from '../../components/ListRow';
 import { useNativeDateTimePicker } from '../../components/NativeDateTimePicker';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { SegmentedControl } from '../../components/SegmentedControl';
+import { MilanSkeleton } from '../../components/skeletons/ScreenSkeletons';
 import { TagBadge } from '../../components/TagBadge';
 import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { useAppState } from '../../state/AppStateContext';
@@ -33,13 +33,17 @@ import {
   MilanPartnerRole,
   MilanPersonInput,
 } from '../../types/astro';
+import { PersistedMilanComparison } from '../../types/persistence';
 import { MilanStackParamList } from '../../types/navigation';
 import {
   computeInitials,
+  formatHmOffset,
+  parseHmOrMinutes,
   parseStrictBirthDate,
   parseStrictBirthTime,
   parseStrictCoords,
 } from '../../utils/timeNormalization';
+import { resolveTimePreview } from '../../services/nativeEngine';
 
 type Props = NativeStackScreenProps<MilanStackParamList, 'MilanSetup'>;
 
@@ -54,7 +58,6 @@ export function MilanSetupScreen({ navigation }: Props) {
     updateMilanSettings,
     updateMilanPerson,
     selectMilanSavedProfile,
-    swapMilanRoles,
     milanHistory,
     deleteMilanHistoryEntry,
     selectMilanHistoryEntry,
@@ -72,8 +75,42 @@ export function MilanSetupScreen({ navigation }: Props) {
   });
   const [manualOffsetInputs, setManualOffsetInputs] = useState<
     Record<1 | 2, string>
-  >({ 1: '', 2: '' });
+  >({
+    1:
+      typeof milanPerson1.manualUtcOffsetMinutes === 'number'
+        ? formatHmOffset(milanPerson1.manualUtcOffsetMinutes)
+        : '',
+    2:
+      typeof milanPerson2.manualUtcOffsetMinutes === 'number'
+        ? formatHmOffset(milanPerson2.manualUtcOffsetMinutes)
+        : '',
+  });
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [pendingDeleteComp, setPendingDeleteComp] =
+    useState<PersistedMilanComparison | null>(null);
+
+  useEffect(() => {
+    setManualOffsetInputs(prev => ({
+      1:
+        milanPerson1.manualUtcOffsetMinutes !== null &&
+        milanPerson1.manualUtcOffsetMinutes !== undefined
+          ? parseHmOrMinutes(prev[1]) === milanPerson1.manualUtcOffsetMinutes
+            ? prev[1]
+            : formatHmOffset(milanPerson1.manualUtcOffsetMinutes)
+          : parseHmOrMinutes(prev[1]) !== null
+            ? ''
+            : prev[1],
+      2:
+        milanPerson2.manualUtcOffsetMinutes !== null &&
+        milanPerson2.manualUtcOffsetMinutes !== undefined
+          ? parseHmOrMinutes(prev[2]) === milanPerson2.manualUtcOffsetMinutes
+            ? prev[2]
+            : formatHmOffset(milanPerson2.manualUtcOffsetMinutes)
+          : parseHmOrMinutes(prev[2]) !== null
+            ? ''
+            : prev[2],
+    }));
+  }, [milanPerson1.manualUtcOffsetMinutes, milanPerson2.manualUtcOffsetMinutes]);
 
   const validatePerson = (
     label: string,
@@ -91,9 +128,9 @@ export function MilanSetupScreen({ navigation }: Props) {
 
     const offStr = manualOffsetInputs[personNum].trim();
     if (offStr !== '') {
-      const parsedOff = parseInt(offStr, 10);
-      if (!Number.isFinite(parsedOff) || parsedOff < -720 || parsedOff > 840) {
-        return `${label}: manual UTC offset must be minutes between -720 and +840.`;
+      const parsedOff = parseHmOrMinutes(offStr);
+      if (parsedOff === null || parsedOff < -720 || parsedOff > 840) {
+        return `${label}: manual UTC offset must be UTC±HH:MM between -12:00 and +14:00 (or minutes -720 to +840).`;
       }
       if (p.manualUtcOffsetMinutes !== parsedOff) {
         updateMilanPerson(personNum, { manualUtcOffsetMinutes: parsedOff });
@@ -275,7 +312,7 @@ export function MilanSetupScreen({ navigation }: Props) {
                 <FormField
                   label="Time of birth"
                   value={data.timeOfBirth}
-                  placeholder="HH : MM"
+                  placeholder="HH:MM"
                   icon="clock"
                   onPress={() =>
                     openTimePicker(data.timeOfBirth, t => {
@@ -290,7 +327,7 @@ export function MilanSetupScreen({ navigation }: Props) {
             <FormField
               label="Birthplace"
               value={placeDisplay}
-              placeholder="Search offline GeoNames atlas"
+              placeholder="Search birthplace city"
               icon="map-pin"
               onPress={() => {
                 setValidationError(null);
@@ -340,9 +377,9 @@ export function MilanSetupScreen({ navigation }: Props) {
                 />
 
                 <FormField
-                  label="Manual UTC offset (min, optional — e.g. 330)"
+                  label="Custom UTC offset (UTC ± HH:MM, optional, e.g. +05:30)"
                   value={manualOffsetInputs[personNum]}
-                  placeholder={data.timezone || 'Auto via pinned tzdata'}
+                  placeholder={data.timezone || 'Automatic timezone'}
                   icon="globe"
                   onChangeText={v => {
                     setManualOffsetInputs(prev => ({ ...prev, [personNum]: v }));
@@ -352,31 +389,66 @@ export function MilanSetupScreen({ navigation }: Props) {
                         manualUtcOffsetMinutes: null,
                       });
                     } else {
-                      const num = parseInt(trimmed, 10);
-                      if (Number.isFinite(num)) {
+                      const parsed = parseHmOrMinutes(trimmed);
+                      if (parsed !== null && parsed >= -720 && parsed <= 840) {
                         updateMilanPerson(personNum, {
-                          manualUtcOffsetMinutes: num,
+                          manualUtcOffsetMinutes: parsed,
                         });
                       }
                     }
                   }}
                 />
 
-                <Text style={[TYPOGRAPHY.sub, styles.advLabel, { color: colors.muted }]}>
-                  DST fold disambiguation
-                </Text>
-                <SegmentedControl<'0' | '1'>
-                  value={String(data.dstFold ?? 0) as '0' | '1'}
-                  onChange={v =>
-                    updateMilanPerson(personNum, {
-                      dstFold: v === '1' ? 1 : 0,
-                    })
+                {(() => {
+                  const dOk = parseStrictBirthDate(data.dateOfBirth);
+                  const tOk = parseStrictBirthTime(data.timeOfBirth);
+                  const manOff = parseHmOrMinutes(manualOffsetInputs[personNum]);
+                  if (!dOk.ok || !tOk.ok || !data.timezone) return null;
+                  try {
+                    const preview = resolveTimePreview({
+                      year: dOk.value.year,
+                      month: dOk.value.month,
+                      day: dOk.value.day,
+                      hour: tOk.value.hour,
+                      minute: tOk.value.minute,
+                      second: tOk.value.second,
+                      ianaTimezone: data.timezone,
+                      hasManualOffset: manOff !== null,
+                      manualOffsetMinutes: manOff ?? 0,
+                      dstFold: data.dstFold ?? 0,
+                    });
+                    const isAmbiguous =
+                      preview.dstStatus === 2 || preview.dstStatus === 3;
+                    if (!isAmbiguous) return null;
+                    return (
+                      <>
+                        <Text
+                          style={[
+                            TYPOGRAPHY.sub,
+                            styles.advLabel,
+                            { color: colors.warn },
+                          ]}
+                        >
+                          Repeated Clock Hour (Daylight Saving Change)
+                        </Text>
+                        <SegmentedControl<'0' | '1'>
+                          value={String(data.dstFold ?? 0) as '0' | '1'}
+                          onChange={v =>
+                            updateMilanPerson(personNum, {
+                              dstFold: v === '1' ? 1 : 0,
+                            })
+                          }
+                          options={[
+                            { label: 'Before clocks turned back', value: '0' },
+                            { label: 'After clocks turned back', value: '1' },
+                          ]}
+                        />
+                      </>
+                    );
+                  } catch {
+                    return null;
                   }
-                  options={[
-                    { label: 'Standard / 1st pass', value: '0' },
-                    { label: 'Repeated DST pass', value: '1' },
-                  ]}
-                />
+                })()}
               </View>
             ) : null}
           </GlassCard>
@@ -402,29 +474,20 @@ export function MilanSetupScreen({ navigation }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Role & Symmetry Bar */}
+          {/* Symmetry Bar */}
           <GlassCard style={styles.modeCard}>
             <ListRow
-              title="Gender-neutral / Symmetric mode"
-              sub="Ignores directional rank & table asymmetry in Varna, Vashya, and Gana"
+              title="Equal-partner matching (Neutral roles)"
+              sub="Scores both partners equally without assigning traditional bride or groom order."
               end={
                 <ToggleSwitch
                   value={milanSettings.symmetricMode}
                   onValueChange={val => updateMilanSettings({ symmetricMode: val })}
-                  accessibilityLabel="Toggle symmetric compatibility scoring"
+                  accessibilityLabel="Toggle equal-partner matching"
                 />
               }
+              last
             />
-            {!milanSettings.symmetricMode ? (
-              <ListRow
-                lead={<AppIcon name="refresh-cw" size={16} color={colors.accent} />}
-                title="Swap Bride / Groom Roles"
-                sub={`Currently P1: ${milanPerson1.role === 'bride' ? 'Bride' : 'Groom'} · P2: ${milanPerson2.role === 'groom' ? 'Groom' : 'Bride'}`}
-                onPress={swapMilanRoles}
-                accessibilityLabel="Swap partner 1 and partner 2 roles"
-                last
-              />
-            ) : null}
           </GlassCard>
 
           {renderPersonSection(1, milanPerson1)}
@@ -439,12 +502,7 @@ export function MilanSetupScreen({ navigation }: Props) {
           ) : null}
 
           {isComparingMilan ? (
-            <View style={styles.loadingBtn}>
-              <ActivityIndicator color={colors.accent} />
-              <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
-                Calculating Ashtakoota compatibility...
-              </Text>
-            </View>
+            <MilanSkeleton />
           ) : (
             <ActionButton
               title="Compare Kundlis"
@@ -457,39 +515,74 @@ export function MilanSetupScreen({ navigation }: Props) {
             <>
               <SectionLabel title={`Recent Comparisons (${milanHistory.length}/50)`} />
               <GlassCard>
-                {milanHistory.map((entry, idx) => (
-                  <ListRow
-                    key={entry.cacheKey}
-                    title={`${entry.result.person1Name} & ${entry.result.person2Name}`}
-                    sub={`Adjusted ${entry.result.adjustedTotalScore}/36 (Raw ${entry.result.rawTotalScore}) · ${entry.result.ayanamsa.toUpperCase()}`}
-                    end={
-                      <View style={styles.historyEnd}>
-                        <TagBadge
-                          label={`${entry.result.adjustedTotalScore}`}
-                          tone={entry.result.verdictTone}
-                        />
-                        <Pressable
-                          onPress={() => deleteMilanHistoryEntry(entry.cacheKey)}
-                          hitSlop={8}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Delete comparison ${entry.result.person1Name} and ${entry.result.person2Name}`}
-                        >
-                          <AppIcon name="trash-2" size={14} color={colors.bad} />
-                        </Pressable>
-                      </View>
-                    }
-                    onPress={() => {
-                      selectMilanHistoryEntry(entry);
-                      navigation.navigate('MilanResult');
-                    }}
-                    last={idx === milanHistory.length - 1}
-                  />
-                ))}
+                {milanHistory.map((entry, idx) => {
+                  const p1Name = entry.partners[0].name;
+                  const p2Name = entry.partners[1].name;
+                  return (
+                    <ListRow
+                      key={entry.id}
+                      title={`${p1Name} & ${p2Name}`}
+                      sub={`Adjusted ${entry.adjustedTotalScore}/36 (Raw ${entry.rawTotalScore}) · ${entry.ayanamsa.toUpperCase()}${entry.profileUpdated ? ' · Profile updated' : ''}`}
+                      end={
+                        <View style={styles.historyEnd}>
+                          <TagBadge
+                            label={`${entry.adjustedTotalScore}`}
+                            tone={entry.verdictTone}
+                          />
+                          <Pressable
+                            onPress={() => setPendingDeleteComp(entry)}
+                            hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Delete comparison ${p1Name} and ${p2Name}`}
+                          >
+                            <AppIcon name="trash-2" size={14} color={colors.bad} />
+                          </Pressable>
+                        </View>
+                      }
+                      onPress={() => {
+                        void selectMilanHistoryEntry(entry).then(res => {
+                          if (res) navigation.navigate('MilanResult');
+                        });
+                      }}
+                      last={idx === milanHistory.length - 1}
+                    />
+                  );
+                })}
               </GlassCard>
             </>
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <BottomSheetModal
+        visible={pendingDeleteComp !== null}
+        onClose={() => setPendingDeleteComp(null)}
+        variant="dialog"
+      >
+        <Text style={[TYPOGRAPHY.rowTitle, { color: colors.text, marginBottom: 6 }]}>
+          Delete comparison?
+        </Text>
+        <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted, marginBottom: 14 }]}>
+          {`Permanently delete saved comparison for ${pendingDeleteComp?.partners[0]?.name ?? ''} and ${pendingDeleteComp?.partners[1]?.name ?? ''} from this device?`}
+        </Text>
+        <View style={{ gap: 8 }}>
+          <ActionButton
+            title="Cancel"
+            variant="ghost"
+            onPress={() => setPendingDeleteComp(null)}
+          />
+          <ActionButton
+            title="Delete Comparison"
+            icon="trash-2"
+            variant="danger"
+            onPress={() => {
+              const target = pendingDeleteComp;
+              setPendingDeleteComp(null);
+              if (target) void deleteMilanHistoryEntry(target.id);
+            }}
+          />
+        </View>
+      </BottomSheetModal>
 
       {/* Saved profile picker modal */}
       <BottomSheetModal
@@ -518,13 +611,6 @@ export function MilanSetupScreen({ navigation }: Props) {
                 lead={<IconBox text={item.initials} />}
                 title={item.name}
                 sub={`${item.dateOfBirth}, ${item.timeOfBirth} · ${item.birthplace}`}
-                end={
-                  <AppIcon
-                    name="chevron-right"
-                    size={14}
-                    color={colors.muted}
-                  />
-                }
                 onPress={() => {
                   const target = pickingSavedFor;
                   setPickingSavedFor(null);

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { RADII, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { normalizeDisplayText } from '../utils/textNormalizer';
 import { AppIcon, AppIconName } from './AppIcon';
 
 interface EmptyStateProps {
@@ -36,9 +37,11 @@ export const EmptyState = React.memo(function EmptyState({
         </View>
       ) : null}
       <Text style={[TYPOGRAPHY.emptyTitle, styles.title, { color: colors.text }]}>
-        {title}
+        {normalizeDisplayText(title)}
       </Text>
-      <Text style={[styles.desc, { color: colors.muted }]}>{description}</Text>
+      <Text style={[styles.desc, { color: colors.muted }]}>
+        {normalizeDisplayText(description)}
+      </Text>
       {action ? <View style={styles.action}>{action}</View> : null}
     </View>
   );

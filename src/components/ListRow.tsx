@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { RADII, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { normalizeDisplayText } from '../utils/textNormalizer';
 import { AppIcon, AppIconName } from './AppIcon';
 
 interface ListRowProps {
@@ -48,11 +49,11 @@ export const ListRow = React.memo(function ListRow({
             { color: titleColor ?? colors.text },
           ]}
         >
-          {title}
+          {normalizeDisplayText(title)}
         </Text>
         {sub ? (
           <Text style={[TYPOGRAPHY.bodySm, { color: colors.muted }]}>
-            {sub}
+            {normalizeDisplayText(sub)}
           </Text>
         ) : null}
       </View>
@@ -114,7 +115,7 @@ export const SectionLabel = React.memo(function SectionLabel({
   const { colors } = useTheme();
   return (
     <Text style={[TYPOGRAPHY.label, styles.sectionLabel, { color: colors.accent }]}>
-      {title}
+      {normalizeDisplayText(title)}
     </Text>
   );
 });

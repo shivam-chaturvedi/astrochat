@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   FlatList,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -17,14 +18,18 @@ import { GlassCard } from '../../components/GlassCard';
 import { IconButton } from '../../components/IconButton';
 import { ListRow } from '../../components/ListRow';
 import { ScreenBackground } from '../../components/ScreenBackground';
+import { ProfilesSkeleton } from '../../components/skeletons/ScreenSkeletons';
 import { TagBadge } from '../../components/TagBadge';
 import { ZodiacGlyph } from '../../components/ZodiacGlyph';
 import { ZodiacWheel } from '../../components/ZodiacWheel';
 import { useAppState } from '../../state/AppStateContext';
 import { useTheme } from '../../theme/ThemeContext';
+import { NON_ADVISORY_DISCLAIMER } from '../../engine/predictionTemplates';
 import { SPACING, TYPOGRAPHY } from '../../theme/tokens';
 import { KundliProfile } from '../../types/astro';
 import { KundliStackParamList } from '../../types/navigation';
+
+const APP_LOGO = require('../../assets/app_logo.png');
 
 type Props = NativeStackScreenProps<KundliStackParamList, 'Profiles'>;
 
@@ -71,8 +76,14 @@ const ProfileCard = React.memo(function ProfileCard({
               {`${profile.dateOfBirth}, ${profile.timeOfBirth} · ${profile.birthplace}`}
             </Text>
             <View style={styles.facts}>
-              <TagBadge label={`Moon ${profile.moonSign}`} />
-              <TagBadge label={`Lagna ${profile.lagnaSign}`} />
+              {profile.moonSign ? (
+                <TagBadge label={`Moon ${profile.moonSign}`} />
+              ) : (
+                <TagBadge label={profile.timezone} />
+              )}
+              {profile.lagnaSign ? (
+                <TagBadge label={`Lagna ${profile.lagnaSign}`} />
+              ) : null}
             </View>
           </View>
         </Pressable>
@@ -97,16 +108,19 @@ export function ProfilesScreen({ navigation }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const {
+    engineReady,
     profiles,
     setActiveProfileId,
     clearSelectedPlace,
     deleteProfile,
+    checkProfileLinkedToMilan,
   } = useAppState();
 
   const [menuProfile, setMenuProfile] = useState<KundliProfile | null>(null);
   const [confirmProfile, setConfirmProfile] = useState<KundliProfile | null>(
     null,
   );
+  const [confirmHasMilanLinks, setConfirmHasMilanLinks] = useState(false);
 
   const handleOpenCreate = useCallback(() => {
     clearSelectedPlace();
@@ -171,10 +185,18 @@ export function ProfilesScreen({ navigation }: Props) {
         }
       />
 
-      {profiles.length === 0 ? (
+      {!engineReady ? (
+        <ProfilesSkeleton />
+      ) : profiles.length === 0 ? (
         <View style={styles.emptyContainer}>
           <EmptyState
-            visual={<ZodiacWheel size={220} />}
+            visual={
+              <Image
+                source={APP_LOGO}
+                style={styles.emptyLogo}
+                resizeMode="contain"
+              />
+            }
             title="Create your first Kundli"
             description="Add birth details once. Your charts, Dashas, and Panchang stay saved on this phone."
             action={
@@ -185,6 +207,9 @@ export function ProfilesScreen({ navigation }: Props) {
               />
             }
           />
+          <Text style={[TYPOGRAPHY.sub, styles.firstRunDisclaimer, { color: colors.muted }]}>
+            {NON_ADVISORY_DISCLAIMER}
+          </Text>
         </View>
       ) : (
         <FlatList
@@ -261,7 +286,13 @@ export function ProfilesScreen({ navigation }: Props) {
             onPress={() => {
               const target = menuProfile;
               setMenuProfile(null);
-              if (target) setConfirmProfile(target);
+              if (target) {
+                setConfirmHasMilanLinks(false);
+                setConfirmProfile(target);
+                void checkProfileLinkedToMilan(target.id).then(linked =>
+                  setConfirmHasMilanLinks(linked),
+                );
+              }
             }}
           />
         </GlassCard>
@@ -283,7 +314,11 @@ export function ProfilesScreen({ navigation }: Props) {
             { color: colors.muted },
           ]}
         >
-          The saved Kundli and its chat history will be removed from this phone.
+          {`This permanently deletes ${confirmProfile?.name ?? 'this profile'} and all of its AI Astrologer threads.${
+            confirmHasMilanLinks
+              ? ' Any Kundli Milan comparisons will keep the birth snapshot recorded when they were run.'
+              : ''
+          }`}
         </Text>
         <ActionButton
           title="Delete"
@@ -292,7 +327,7 @@ export function ProfilesScreen({ navigation }: Props) {
           onPress={() => {
             const target = confirmProfile;
             setConfirmProfile(null);
-            if (target) deleteProfile(target.id);
+            if (target) void deleteProfile(target.id);
           }}
         />
         <ActionButton
@@ -308,6 +343,10 @@ export function ProfilesScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   emptyContainer: {
     flex: 1,
+  },
+  emptyLogo: {
+    width: 156,
+    height: 156,
   },
   listContent: {
     paddingHorizontal: SPACING.lg,
@@ -394,5 +433,11 @@ const styles = StyleSheet.create({
   dialogBody: {
     marginTop: 8,
     marginBottom: 12,
+  },
+  firstRunDisclaimer: {
+    textAlign: 'center',
+    paddingHorizontal: SPACING.xl,
+    paddingBottom: SPACING.lg,
+    lineHeight: 18,
   },
 });

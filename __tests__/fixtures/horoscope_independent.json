@@ -1,0 +1,650 @@
+{
+  "provenance": {
+    "jplHorizons": "NASA/JPL Horizons API DE441 OBSERVER CENTER=500@399 TIME_TYPE=TT QUANTITIES=31 APPARENT=AIRLESS",
+    "solarRiseSet": "Independent NOAA Solar Calculator equations (Meeus Julian century formulas)",
+    "timezone": "Python standard library zoneinfo (system tzdata)",
+    "panchanga": "Exact mathematical modular arithmetic from Surya/Chandra longitude difference"
+  },
+  "jplHorizonsEpochs": [
+    {
+      "label": "Historical_1900_TT",
+      "jdTt": 2415020.5,
+      "dateLabel": "1900-01-01 00:00:00 TT",
+      "center": "500@399",
+      "frame": "Apparent Ecliptic of Date (AIRLESS, ObsEcLon/ObsEcLat, DE441)",
+      "bodies": {
+        "Sun": {
+          "obsEcLonDeg": 280.1533171,
+          "obsEcLatDeg": 6.48e-05
+        },
+        "Moon": {
+          "obsEcLonDeg": 272.4165886,
+          "obsEcLatDeg": 1.1082961
+        },
+        "Mars": {
+          "obsEcLonDeg": 283.8676927,
+          "obsEcLatDeg": -0.9254022
+        },
+        "Mercury": {
+          "obsEcLonDeg": 258.9977313,
+          "obsEcLatDeg": 1.1264188
+        },
+        "Jupiter": {
+          "obsEcLonDeg": 241.1358874,
+          "obsEcLatDeg": 0.8142907
+        },
+        "Venus": {
+          "obsEcLonDeg": 306.3744005,
+          "obsEcLatDeg": -1.6830907
+        },
+        "Saturn": {
+          "obsEcLonDeg": 267.7167413,
+          "obsEcLatDeg": 1.0076898
+        }
+      }
+    },
+    {
+      "label": "Rao118_era_TT",
+      "jdTt": 2439558.0,
+      "dateLabel": "1967-03-08 12:00:00 TT",
+      "center": "500@399",
+      "frame": "Apparent Ecliptic of Date (AIRLESS, ObsEcLon/ObsEcLat, DE441)",
+      "bodies": {
+        "Sun": {
+          "obsEcLonDeg": 347.222622,
+          "obsEcLatDeg": -0.0001815
+        },
+        "Moon": {
+          "obsEcLonDeg": 317.4772757,
+          "obsEcLatDeg": -5.0347823
+        },
+        "Mars": {
+          "obsEcLonDeg": 213.1947438,
+          "obsEcLatDeg": 2.5745288
+        },
+        "Mercury": {
+          "obsEcLonDeg": 338.8561995,
+          "obsEcLatDeg": 3.218232
+        },
+        "Jupiter": {
+          "obsEcLonDeg": 114.6949299,
+          "obsEcLatDeg": 0.5876114
+        },
+        "Venus": {
+          "obsEcLonDeg": 15.4582861,
+          "obsEcLatDeg": -0.5992662
+        },
+        "Saturn": {
+          "obsEcLonDeg": 0.56041,
+          "obsEcLatDeg": -2.1031088
+        }
+      }
+    },
+    {
+      "label": "J2000_TT",
+      "jdTt": 2451545.0,
+      "dateLabel": "2000-01-01 12:00:00 TT",
+      "center": "500@399",
+      "frame": "Apparent Ecliptic of Date (AIRLESS, ObsEcLon/ObsEcLat, DE441)",
+      "bodies": {
+        "Sun": {
+          "obsEcLonDeg": 280.3681519,
+          "obsEcLatDeg": 0.0002381
+        },
+        "Moon": {
+          "obsEcLonDeg": 223.3148557,
+          "obsEcLatDeg": 5.1708744
+        },
+        "Mars": {
+          "obsEcLonDeg": 327.9627159,
+          "obsEcLatDeg": -1.0677844
+        },
+        "Mercury": {
+          "obsEcLonDeg": 271.8881138,
+          "obsEcLatDeg": -0.9947466
+        },
+        "Jupiter": {
+          "obsEcLonDeg": 25.2530382,
+          "obsEcLatDeg": -1.2621907
+        },
+        "Venus": {
+          "obsEcLonDeg": 241.5648812,
+          "obsEcLatDeg": 2.0663757
+        },
+        "Saturn": {
+          "obsEcLonDeg": 40.3956514,
+          "obsEcLatDeg": -2.4448568
+        }
+      }
+    },
+    {
+      "label": "Vernal_2026_TT",
+      "jdTt": 2461120.5,
+      "dateLabel": "2026-03-21 00:00:00 TT",
+      "center": "500@399",
+      "frame": "Apparent Ecliptic of Date (AIRLESS, ObsEcLon/ObsEcLat, DE441)",
+      "bodies": {
+        "Sun": {
+          "obsEcLonDeg": 0.3815903,
+          "obsEcLatDeg": 0.0001063
+        },
+        "Moon": {
+          "obsEcLonDeg": 26.0327868,
+          "obsEcLatDeg": 3.8432221
+        },
+        "Mars": {
+          "obsEcLonDeg": 344.4908787,
+          "obsEcLatDeg": -1.0751188
+        },
+        "Mercury": {
+          "obsEcLonDeg": 338.4924277,
+          "obsEcLatDeg": 0.9412837
+        },
+        "Jupiter": {
+          "obsEcLonDeg": 105.2444794,
+          "obsEcLatDeg": 0.3630685
+        },
+        "Venus": {
+          "obsEcLonDeg": 18.0600396,
+          "obsEcLatDeg": -0.8581547
+        },
+        "Saturn": {
+          "obsEcLonDeg": 4.1752523,
+          "obsEcLatDeg": -2.1237607
+        }
+      }
+    },
+    {
+      "label": "Current_2026_TT",
+      "jdTt": 2461392.0,
+      "dateLabel": "2026-12-17 12:00:00 TT",
+      "center": "500@399",
+      "frame": "Apparent Ecliptic of Date (AIRLESS, ObsEcLon/ObsEcLat, DE441)",
+      "bodies": {
+        "Sun": {
+          "obsEcLonDeg": 265.5532933,
+          "obsEcLatDeg": 0.0001768
+        },
+        "Moon": {
+          "obsEcLonDeg": 358.615957,
+          "obsEcLatDeg": 3.0406273
+        },
+        "Mars": {
+          "obsEcLonDeg": 157.1492222,
+          "obsEcLatDeg": 2.7942974
+        },
+        "Mercury": {
+          "obsEcLonDeg": 257.0947469,
+          "obsEcLatDeg": -0.4030333
+        },
+        "Jupiter": {
+          "obsEcLonDeg": 146.9919024,
+          "obsEcLatDeg": 0.8707624
+        },
+        "Venus": {
+          "obsEcLonDeg": 219.9429251,
+          "obsEcLatDeg": 2.9660952
+        },
+        "Saturn": {
+          "obsEcLonDeg": 7.9698657,
+          "obsEcLatDeg": -2.5176511
+        }
+      }
+    }
+  ],
+  "noaaSunriseSunset": [
+    {
+      "label": "Jaipur_2026_12_17",
+      "date": [
+        2026,
+        12,
+        17
+      ],
+      "latitude": 26.9124,
+      "longitude": 75.7873,
+      "timezone": "Asia/Kolkata",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "astronomical",
+          "jdUt": 2461391.5688957
+        },
+        "sunset": {
+          "status": "astronomical",
+          "jdUt": 2461392.0044859
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "astronomical",
+          "jdUt": 2461391.5717888
+        },
+        "sunset": {
+          "status": "astronomical",
+          "jdUt": 2461392.0015927
+        }
+      }
+    },
+    {
+      "label": "London_2026_06_21",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "latitude": 51.5074,
+      "longitude": -0.1278,
+      "timezone": "Europe/London",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "astronomical",
+          "jdUt": 2461212.6549194
+        },
+        "sunset": {
+          "status": "astronomical",
+          "jdUt": 2461213.348321
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "astronomical",
+          "jdUt": 2461212.6598045
+        },
+        "sunset": {
+          "status": "astronomical",
+          "jdUt": 2461213.343436
+        }
+      }
+    },
+    {
+      "label": "NewYork_2026_03_08_DST",
+      "date": [
+        2026,
+        3,
+        8
+      ],
+      "latitude": 40.7128,
+      "longitude": -74.006,
+      "timezone": "America/New_York",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "astronomical",
+          "jdUt": 2461107.9714398
+        },
+        "sunset": {
+          "status": "astronomical",
+          "jdUt": 2461108.4550094
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "astronomical",
+          "jdUt": 2461107.9745067
+        },
+        "sunset": {
+          "status": "astronomical",
+          "jdUt": 2461108.451938
+        }
+      }
+    },
+    {
+      "label": "Tromso_2026_12_17_PolarNight",
+      "date": [
+        2026,
+        12,
+        17
+      ],
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "polar_night",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_night",
+          "jdUt": null
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "polar_night",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_night",
+          "jdUt": null
+        }
+      }
+    },
+    {
+      "label": "Tromso_2026_06_21_MidnightSun",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "polar_midnight_sun",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_midnight_sun",
+          "jdUt": null
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "polar_midnight_sun",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_midnight_sun",
+          "jdUt": null
+        }
+      }
+    },
+    {
+      "label": "Tromso_2026_01_14_PolarExit",
+      "date": [
+        2026,
+        1,
+        14
+      ],
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "polar_night",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_night",
+          "jdUt": null
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "polar_night",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_night",
+          "jdUt": null
+        }
+      }
+    },
+    {
+      "label": "Tromso_2026_01_15_PolarExit",
+      "date": [
+        2026,
+        1,
+        15
+      ],
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "astronomical",
+          "jdUt": 2461055.9369725
+        },
+        "sunset": {
+          "status": "astronomical",
+          "jdUt": 2461055.9712687
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "polar_night",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_night",
+          "jdUt": null
+        }
+      }
+    },
+    {
+      "label": "Tromso_2026_11_27_PolarEntry",
+      "date": [
+        2026,
+        11,
+        27
+      ],
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "astronomical",
+          "jdUt": 2461371.9310576
+        },
+        "sunset": {
+          "status": "astronomical",
+          "jdUt": 2461371.9459026
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "polar_night",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_night",
+          "jdUt": null
+        }
+      }
+    },
+    {
+      "label": "Tromso_2026_11_28_PolarEntry",
+      "date": [
+        2026,
+        11,
+        28
+      ],
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "noaaApparentUpperLimb_90_8333": {
+        "sunrise": {
+          "status": "polar_night",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_night",
+          "jdUt": null
+        }
+      },
+      "noaaGeometricCenter_90_0000": {
+        "sunrise": {
+          "status": "polar_night",
+          "jdUt": null
+        },
+        "sunset": {
+          "status": "polar_night",
+          "jdUt": null
+        }
+      }
+    }
+  ],
+  "zoneinfoTransitions": [
+    {
+      "label": "India_Kolkata_2026_IST",
+      "tz": "Asia/Kolkata",
+      "local": [
+        2026,
+        12,
+        17,
+        9,
+        30,
+        0
+      ],
+      "fold": 0,
+      "expectedOffsetMin": 330,
+      "expectedUtcEpochSec": 1797480000,
+      "expectedUtcIso": "2026-12-17T04:00:00Z"
+    },
+    {
+      "label": "NewYork_Standard_Jan2026",
+      "tz": "America/New_York",
+      "local": [
+        2026,
+        1,
+        15,
+        0,
+        0,
+        0
+      ],
+      "fold": 0,
+      "expectedOffsetMin": -300,
+      "expectedUtcEpochSec": 1768453200,
+      "expectedUtcIso": "2026-01-15T05:00:00Z"
+    },
+    {
+      "label": "NewYork_SpringGap_Pre02",
+      "tz": "America/New_York",
+      "local": [
+        2026,
+        3,
+        8,
+        1,
+        30,
+        0
+      ],
+      "fold": 0,
+      "expectedOffsetMin": -300,
+      "expectedUtcEpochSec": 1772951400,
+      "expectedUtcIso": "2026-03-08T06:30:00Z"
+    },
+    {
+      "label": "NewYork_SpringGap_Post03",
+      "tz": "America/New_York",
+      "local": [
+        2026,
+        3,
+        8,
+        3,
+        30,
+        0
+      ],
+      "fold": 0,
+      "expectedOffsetMin": -240,
+      "expectedUtcEpochSec": 1772955000,
+      "expectedUtcIso": "2026-03-08T07:30:00Z"
+    },
+    {
+      "label": "NewYork_FallFold_0",
+      "tz": "America/New_York",
+      "local": [
+        2026,
+        11,
+        1,
+        1,
+        30,
+        0
+      ],
+      "fold": 0,
+      "isGap": false,
+      "expectedOffsetMin": -240,
+      "expectedUtcEpochSec": 1793511000,
+      "expectedUtcIso": "2026-11-01T05:30:00Z"
+    },
+    {
+      "label": "NewYork_FallFold_1",
+      "tz": "America/New_York",
+      "local": [
+        2026,
+        11,
+        1,
+        1,
+        30,
+        0
+      ],
+      "fold": 1,
+      "isGap": false,
+      "expectedOffsetMin": -300,
+      "expectedUtcEpochSec": 1793514600,
+      "expectedUtcIso": "2026-11-01T06:30:00Z"
+    },
+    {
+      "label": "London_BST_Summer",
+      "tz": "Europe/London",
+      "local": [
+        2026,
+        7,
+        15,
+        12,
+        0,
+        0
+      ],
+      "fold": 0,
+      "isGap": false,
+      "expectedOffsetMin": 60,
+      "expectedUtcEpochSec": 1784113200,
+      "expectedUtcIso": "2026-07-15T11:00:00Z"
+    },
+    {
+      "label": "SaoPaulo_MidnightGap_2018",
+      "tz": "America/Sao_Paulo",
+      "local": [
+        2018,
+        11,
+        4,
+        0,
+        30,
+        0
+      ],
+      "fold": 0,
+      "isGap": true,
+      "snapLocal": [
+        2018,
+        11,
+        4,
+        1,
+        0,
+        0
+      ],
+      "expectedOffsetMin": -120,
+      "expectedUtcEpochSec": 1541300400,
+      "expectedUtcIso": "2018-11-04T03:00:00Z"
+    }
+  ],
+  "panchangaMathFixtures": [
+    {
+      "label": "Shukla_Chaturthi_Rikta_Vishti_2ndHalf",
+      "sunLon": 240.0,
+      "moonLon": 285.0,
+      "expectedTithi1Based": 4,
+      "expectedPaksha": "Shukla",
+      "expectedIsRikta": true,
+      "expectedKarana1Based": 8,
+      "expectedKaranaName": "Vishti (Bhadra)"
+    },
+    {
+      "label": "Krishna_Chaturdashi_Rikta_Sh29_Vishti_1stHalf",
+      "sunLon": 240.0,
+      "moonLon": 220.0,
+      "expectedTithi1Based": 29,
+      "expectedPaksha": "Krishna",
+      "expectedIsRikta": true,
+      "expectedKarana1Based": 57,
+      "expectedKaranaName": "Vishti (Bhadra)"
+    },
+    {
+      "label": "Amavasya_Fixed_Shakuni",
+      "sunLon": 100.0,
+      "moonLon": 90.0,
+      "expectedTithi1Based": 30,
+      "expectedPaksha": "Krishna",
+      "expectedIsRikta": false,
+      "expectedKarana1Based": 59,
+      "expectedKaranaName": "Chatushpada"
+    }
+  ]
+}

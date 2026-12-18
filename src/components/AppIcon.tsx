@@ -42,12 +42,15 @@ export type AppIconName =
   | 'message-square'
   | 'cpu'
   | 'arrow-right'
+  | 'arrow-down'
   | 'send'
   | 'settings'
   | 'refresh-cw'
   | 'wifi'
   | 'wifi-off'
   | 'info'
+  | 'download'
+  | 'share'
   | 'close';
 
 const FA6_MAP: Record<Exclude<AppIconName, 'orbit' | 'wifi-off'>, string> = {
@@ -86,11 +89,14 @@ const FA6_MAP: Record<Exclude<AppIconName, 'orbit' | 'wifi-off'>, string> = {
   'message-square': 'message',
   cpu: 'microchip',
   'arrow-right': 'arrow-right',
+  'arrow-down': 'arrow-down',
   send: 'paper-plane',
   settings: 'gear',
   'refresh-cw': 'arrows-rotate',
   wifi: 'wifi',
   info: 'circle-info',
+  download: 'download',
+  share: 'share-from-square',
   close: 'xmark',
 };
 

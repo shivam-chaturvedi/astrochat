@@ -4,12 +4,13 @@ import {
   GocharaReport,
   KundliProfile,
 } from '../types/astro';
+import { signName } from './core';
 import { computeVargaLongitude } from './vargas';
 import { evaluateYogasAndDoshas } from './yogas';
 import { computeShadbalaAndBhavaBala } from './shadbala';
 
 export const AI_NON_ADVISORY_DISCLAIMER =
-  'Astrological insights are reflective interpretations from classical Vedic texts — never medical, legal, mental-health, or financial advice.';
+  'Astrological insights are reflective interpretations from classical Vedic texts and are never medical, legal, mental-health, or financial advice.';
 
 // Strict PII stripper: produces anonymous astrological telemetry without name, exact DOB string, or birthplace city
 export function buildPiiStrippedAiContext(params: {
@@ -36,8 +37,8 @@ export function buildPiiStrippedAiContext(params: {
       lagnaLon: bundle.lagnaLon,
       bhavaCusps: bundle.bhavaCusps,
       jdUt1: bundle.timeMeta.jdUt1,
-      sunriseJd: 0,
-      sunsetJd: 0,
+      sunriseJd: bundle.birthPanchanga.sunriseJd ?? Number.NaN,
+      sunsetJd: bundle.birthPanchanga.sunsetJd ?? Number.NaN,
       ayanamsaDeg: bundle.timeMeta.ayanamsaDeg,
       offsetMin: bundle.timeMeta.tzOffsetMin,
     }).shadbala;
@@ -63,9 +64,9 @@ export function buildPiiStrippedAiContext(params: {
     ayanamsaSystem: profile.settings?.ayanamsa ?? 'lahiri',
     lagnaSign: bundle.lagnaSign,
     lagnaDms: bundle.lagnaDms,
-    moonSign: moon?.sign ?? '—',
-    moonNakshatra: `${moon?.nakshatra ?? '—'} (Pada ${moon?.pada ?? 1})`,
-    sunSign: sun?.sign ?? '—',
+    moonSign: moon?.sign ?? 'Pending',
+    moonNakshatra: `${moon?.nakshatra ?? 'Pending'} (Pada ${moon?.pada ?? 1})`,
+    sunSign: sun?.sign ?? 'Pending',
     currentDashaChain: `${bundle.activeMahadashaPlanet} MD / ${bundle.activeAntardashaPlanet} AD / ${bundle.activePratyantarPlanet} PD`,
     planetsSummary: bundle.planets.map(p => ({
       abbr: p.abbr,
@@ -78,10 +79,12 @@ export function buildPiiStrippedAiContext(params: {
       combust: p.isCombust,
     })),
     vargaHighlights: {
-      d9LagnaSign: bundle.divisionalCharts.D9
-        ? bundle.divisionalCharts.D9.title
-        : `Sign #${d9Asc.signIndex + 1}`,
-      d10LagnaSign: `Sign #${d10Asc.signIndex + 1}`,
+      d9LagnaSign: signName(
+        bundle.divisionalCharts.D9?.ascSignIndex ?? d9Asc.signIndex,
+      ),
+      d10LagnaSign: signName(
+        bundle.divisionalCharts.D10?.ascSignIndex ?? d10Asc.signIndex,
+      ),
       vargottamaPlanets,
     },
     activeYogas: yogas
